@@ -1,0 +1,1242 @@
+{
+  "meta": {
+    "generated_at": "2026-05-31T23:02:25.047058Z",
+    "game_version": "4.5.0.2.2",
+    "patch_label": "POE2 0.5 \u2014 Return of the Ancients",
+    "data_source": "repoe-fork.github.io/pob-data/poe2",
+    "scoring_method": "Attack: baseMultiplier \u00d7 speedFactor \u00d7 critFactor | Spell: (8/castTime) \u00d7 critFactor | Final: raw \u00d7 gearPenalty \u00d7 accessScore",
+    "total_skills_analyzed": 128
+  },
+  "class_rankings": [
+    {
+      "class": "Ranger",
+      "ascendancies": [
+        "Deadeye",
+        "Pathfinder",
+        "Amazon"
+      ],
+      "primary_weapon": "bow",
+      "best_skill": "Spear of Solaris",
+      "best_skill_id": "SpearOfSolarisPlayer",
+      "league_starter_score": 4.743,
+      "damage_score": 29.186,
+      "gear_adjusted_score": 18.971,
+      "top_5_skills": [
+        {
+          "name": "Spear of Solaris",
+          "score": 4.743,
+          "type": "attack"
+        },
+        {
+          "name": "Shattering Spite",
+          "score": 4.421,
+          "type": "attack"
+        },
+        {
+          "name": "Blood Hunt",
+          "score": 3.36,
+          "type": "attack"
+        },
+        {
+          "name": "Ice Shot",
+          "score": 2.232,
+          "type": "attack"
+        },
+        {
+          "name": "Escape Shot",
+          "score": 2.054,
+          "type": "attack"
+        }
+      ],
+      "rank": 1
+    },
+    {
+      "class": "Mercenary",
+      "ascendancies": [
+        "Tactician",
+        "Witchhunter",
+        "Gemling Legionnaire"
+      ],
+      "primary_weapon": "crossbow",
+      "best_skill": "Spear of Solaris",
+      "best_skill_id": "SpearOfSolarisPlayer",
+      "league_starter_score": 4.743,
+      "damage_score": 29.186,
+      "gear_adjusted_score": 18.971,
+      "top_5_skills": [
+        {
+          "name": "Spear of Solaris",
+          "score": 4.743,
+          "type": "attack"
+        },
+        {
+          "name": "Shattering Spite",
+          "score": 4.421,
+          "type": "attack"
+        },
+        {
+          "name": "Incinerate",
+          "score": 4.36,
+          "type": "spell"
+        },
+        {
+          "name": "Power Siphon",
+          "score": 3.5,
+          "type": "spell"
+        },
+        {
+          "name": "Galvanic Field",
+          "score": 3.492,
+          "type": "spell"
+        }
+      ],
+      "rank": 2
+    },
+    {
+      "class": "Huntress",
+      "ascendancies": [
+        "Spirit Walker",
+        "Amazon",
+        "Ritualist"
+      ],
+      "primary_weapon": "spear",
+      "best_skill": "Spear of Solaris",
+      "best_skill_id": "SpearOfSolarisPlayer",
+      "league_starter_score": 4.743,
+      "damage_score": 29.186,
+      "gear_adjusted_score": 18.971,
+      "top_5_skills": [
+        {
+          "name": "Spear of Solaris",
+          "score": 4.743,
+          "type": "attack"
+        },
+        {
+          "name": "Shattering Spite",
+          "score": 4.421,
+          "type": "attack"
+        },
+        {
+          "name": "Blood Hunt",
+          "score": 3.36,
+          "type": "attack"
+        },
+        {
+          "name": "Ice Shot",
+          "score": 2.232,
+          "type": "attack"
+        },
+        {
+          "name": "Escape Shot",
+          "score": 2.054,
+          "type": "attack"
+        }
+      ],
+      "rank": 3
+    },
+    {
+      "class": "Monk",
+      "ascendancies": [
+        "Martial Artist",
+        "Invoker",
+        "Acolyte of Chayula"
+      ],
+      "primary_weapon": "quarterstaff",
+      "best_skill": "Spear of Solaris",
+      "best_skill_id": "SpearOfSolarisPlayer",
+      "league_starter_score": 4.743,
+      "damage_score": 29.186,
+      "gear_adjusted_score": 18.971,
+      "top_5_skills": [
+        {
+          "name": "Spear of Solaris",
+          "score": 4.743,
+          "type": "attack"
+        },
+        {
+          "name": "Shattering Spite",
+          "score": 4.421,
+          "type": "attack"
+        },
+        {
+          "name": "Incinerate",
+          "score": 4.36,
+          "type": "spell"
+        },
+        {
+          "name": "Power Siphon",
+          "score": 3.5,
+          "type": "spell"
+        },
+        {
+          "name": "Galvanic Field",
+          "score": 3.492,
+          "type": "spell"
+        }
+      ],
+      "rank": 4
+    },
+    {
+      "class": "Sorceress",
+      "ascendancies": [
+        "Stormweaver",
+        "Chronomancer",
+        "Archmage"
+      ],
+      "primary_weapon": "wand/staff",
+      "best_skill": "Incinerate",
+      "best_skill_id": "IncineratePlayer",
+      "league_starter_score": 4.36,
+      "damage_score": 17.44,
+      "gear_adjusted_score": 17.44,
+      "top_5_skills": [
+        {
+          "name": "Incinerate",
+          "score": 4.36,
+          "type": "spell"
+        },
+        {
+          "name": "Power Siphon",
+          "score": 3.5,
+          "type": "spell"
+        },
+        {
+          "name": "Galvanic Field",
+          "score": 3.492,
+          "type": "spell"
+        },
+        {
+          "name": "Bone Blast",
+          "score": 3.227,
+          "type": "spell"
+        },
+        {
+          "name": "Bonestorm",
+          "score": 3.185,
+          "type": "spell"
+        }
+      ],
+      "rank": 5
+    },
+    {
+      "class": "Witch",
+      "ascendancies": [
+        "Infernalist",
+        "Blood Mage",
+        "Lich"
+      ],
+      "primary_weapon": "wand/staff",
+      "best_skill": "Incinerate",
+      "best_skill_id": "IncineratePlayer",
+      "league_starter_score": 4.36,
+      "damage_score": 17.44,
+      "gear_adjusted_score": 17.44,
+      "top_5_skills": [
+        {
+          "name": "Incinerate",
+          "score": 4.36,
+          "type": "spell"
+        },
+        {
+          "name": "Power Siphon",
+          "score": 3.5,
+          "type": "spell"
+        },
+        {
+          "name": "Galvanic Field",
+          "score": 3.492,
+          "type": "spell"
+        },
+        {
+          "name": "Bone Blast",
+          "score": 3.227,
+          "type": "spell"
+        },
+        {
+          "name": "Bonestorm",
+          "score": 3.185,
+          "type": "spell"
+        }
+      ],
+      "rank": 6
+    },
+    {
+      "class": "Druid",
+      "ascendancies": [
+        "Oracle",
+        "Shaman",
+        "Disciple of Varashta"
+      ],
+      "primary_weapon": "staff",
+      "best_skill": "Incinerate",
+      "best_skill_id": "IncineratePlayer",
+      "league_starter_score": 4.36,
+      "damage_score": 17.44,
+      "gear_adjusted_score": 17.44,
+      "top_5_skills": [
+        {
+          "name": "Incinerate",
+          "score": 4.36,
+          "type": "spell"
+        },
+        {
+          "name": "Power Siphon",
+          "score": 3.5,
+          "type": "spell"
+        },
+        {
+          "name": "Galvanic Field",
+          "score": 3.492,
+          "type": "spell"
+        },
+        {
+          "name": "Bone Blast",
+          "score": 3.227,
+          "type": "spell"
+        },
+        {
+          "name": "Bonestorm",
+          "score": 3.185,
+          "type": "spell"
+        }
+      ],
+      "rank": 7
+    },
+    {
+      "class": "Warrior",
+      "ascendancies": [
+        "Titan",
+        "Warbringer",
+        "Smith of Kitava"
+      ],
+      "primary_weapon": "mace",
+      "best_skill": "Explosive Grenade",
+      "best_skill_id": "ExplosiveGrenadePlayer",
+      "league_starter_score": 3.059,
+      "damage_score": 31.371,
+      "gear_adjusted_score": 20.391,
+      "top_5_skills": [
+        {
+          "name": "Explosive Grenade",
+          "score": 3.059,
+          "type": "attack"
+        },
+        {
+          "name": "Cross Slash",
+          "score": 2.793,
+          "type": "attack"
+        },
+        {
+          "name": "Hammer of the Gods",
+          "score": 2.566,
+          "type": "attack"
+        },
+        {
+          "name": "Devour",
+          "score": 2.539,
+          "type": "attack"
+        },
+        {
+          "name": "Oil Barrage",
+          "score": 2.39,
+          "type": "attack"
+        }
+      ],
+      "rank": 8
+    },
+    {
+      "class": "Marauder",
+      "ascendancies": [
+        "Titan",
+        "Warbringer",
+        "Chieftain"
+      ],
+      "primary_weapon": "axe/mace",
+      "best_skill": "Explosive Grenade",
+      "best_skill_id": "ExplosiveGrenadePlayer",
+      "league_starter_score": 3.059,
+      "damage_score": 31.371,
+      "gear_adjusted_score": 20.391,
+      "top_5_skills": [
+        {
+          "name": "Explosive Grenade",
+          "score": 3.059,
+          "type": "attack"
+        },
+        {
+          "name": "Cross Slash",
+          "score": 2.793,
+          "type": "attack"
+        },
+        {
+          "name": "Hammer of the Gods",
+          "score": 2.566,
+          "type": "attack"
+        },
+        {
+          "name": "Devour",
+          "score": 2.539,
+          "type": "attack"
+        },
+        {
+          "name": "Oil Barrage",
+          "score": 2.39,
+          "type": "attack"
+        }
+      ],
+      "rank": 9
+    }
+  ],
+  "top_50_skills": [
+    {
+      "id": "SpearOfSolarisPlayer",
+      "name": "Spear of Solaris",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 27.15,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 356,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 29.186,
+      "gear_adjusted_score": 18.971,
+      "league_starter_score": 4.743,
+      "description": "Build Glory by inflicting Freeze, Shock or Ignite on enemies. When you have maximum Glory you may call forth the Azmeri "
+    },
+    {
+      "id": "ShatteringSpitePlayer",
+      "name": "Shattering Spite",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 16.45,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0.0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 17.684,
+      "gear_adjusted_score": 17.684,
+      "league_starter_score": 4.421,
+      "description": "Stamp your spear, destroying all Bloodstone Lances on each enemy in your Presence to cause a damaging explosion around t"
+    },
+    {
+      "id": "IncineratePlayer",
+      "name": "Incinerate",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 6,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0.0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 17.44,
+      "gear_adjusted_score": 17.44,
+      "league_starter_score": 4.36,
+      "description": "Gain fuel by spending Mana on any Skill, then use the accumulated fuel to conjure a torrent of Fire from your hand, Igni"
+    },
+    {
+      "id": "PowerSiphonPlayer",
+      "name": "Power Siphon",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 15,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 14.0,
+      "gear_adjusted_score": 14.0,
+      "league_starter_score": 3.5,
+      "description": "Attempt to rip the lifeforce from an enemy. Enemies within Culling range will be highlighted and instantly killed on Hit"
+    },
+    {
+      "id": "GalvanicFieldBuffPlayer",
+      "name": "Galvanic Field",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 9,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 13.969,
+      "gear_adjusted_score": 13.969,
+      "league_starter_score": 3.492,
+      "description": "Gain a Buff that boosts your Shock chance. Shocking an enemy consumes the Buff to attach an Orb of electricity to that e"
+    },
+    {
+      "id": "BloodHuntPlayer",
+      "name": "Blood Hunt",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 16.38,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 142,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 17.608,
+      "gear_adjusted_score": 13.441,
+      "league_starter_score": 3.36,
+      "description": "Lunge at a target and skewers them. Hitting an enemy that has suffered Blood Loss will cause a blood explosion and also "
+    },
+    {
+      "id": "BoneBlastPlayer",
+      "name": "Bone Blast",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 14,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 12.907,
+      "gear_adjusted_score": 12.907,
+      "league_starter_score": 3.227,
+      "description": "Conjure a circle of ritual inscriptions that last for a short duration. When the duration ends, spikes of bone erupt fro"
+    },
+    {
+      "id": "BonestormPlayer",
+      "name": "Bonestorm",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 15,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 365.4,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 19.6,
+      "gear_adjusted_score": 12.74,
+      "league_starter_score": 3.185,
+      "description": "Channel to conjure a swarm of bone spikes in the air, then release to fire them at enemies and explode. Shrapnel Impales"
+    },
+    {
+      "id": "VileDisruptionPlayer",
+      "name": "His Vile Intrusion",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 15,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 505,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 19.6,
+      "gear_adjusted_score": 12.74,
+      "league_starter_score": 3.185,
+      "description": "Target an enemy to either teleport inside the target's body if they are under the Cull threshold, causing it to violentl"
+    },
+    {
+      "id": "ExplosiveGrenadePlayer",
+      "name": "Explosive Grenade",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 38.91,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": -25,
+      "mana_cost": 265,
+      "cooldown_sec": 5,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 31.371,
+      "gear_adjusted_score": 20.391,
+      "league_starter_score": 3.059,
+      "description": "Fire a bouncing Grenade that unleashes a devastating fiery blast when its fuse expires."
+    },
+    {
+      "id": "LightningWarpPlayer",
+      "name": "Lightning Warp",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 11,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 505,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 18.64,
+      "gear_adjusted_score": 12.116,
+      "league_starter_score": 3.029,
+      "description": "Target an enemy to either teleport inside the target's body if they are under the Cull threshold, causing it to violentl"
+    },
+    {
+      "id": "ScatteringCalamityPlayer",
+      "name": "His Scattering Calamity",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 11,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 225,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 18.64,
+      "gear_adjusted_score": 12.116,
+      "league_starter_score": 3.029,
+      "description": "Conjure a crackling Wellsprite that hovers above you. After a short duration, the Wellsprite launches at an enemy, deali"
+    },
+    {
+      "id": "SoulrendPlayer",
+      "name": "Soulrend",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 13,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.95,
+      "gear_adjusted_score": 11.95,
+      "league_starter_score": 2.988,
+      "description": "Fire a Piercing Projectile that seeks out enemies. Enemies hit are inflicted with a Debuff that Hinders them and deals C"
+    },
+    {
+      "id": "WeaponGrantedChaosboltPlayer",
+      "name": "Chaos Bolt",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 7,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.787,
+      "gear_adjusted_score": 11.787,
+      "league_starter_score": 2.947,
+      "description": "Fire a burst of Chaos energy at the target."
+    },
+    {
+      "id": "EmberFusilladePlayer",
+      "name": "Ember Fusillade",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 7,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 225,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 17.68,
+      "gear_adjusted_score": 11.492,
+      "league_starter_score": 2.873,
+      "description": "Conjure a blazing Ember that hovers above you. After a short duration, the Ember launches at an enemy, dealing Fire dama"
+    },
+    {
+      "id": "WolfCrossSlashPlayer",
+      "name": "Cross Slash",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 17.1,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 10,
+      "mana_cost": 263,
+      "cooldown_sec": 2,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 20.221,
+      "gear_adjusted_score": 13.143,
+      "league_starter_score": 2.793,
+      "description": "Shapeshift into a Werewolf and leap backwards as you gouge the ground with both claws. Enemies can be Hit separately by "
+    },
+    {
+      "id": "GatheringStormPlayer",
+      "name": "Gathering Storm",
+      "pool": "int",
+      "skill_type": "attack",
+      "base_multiplier": 15.79,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 208.1,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 16.974,
+      "gear_adjusted_score": 11.087,
+      "league_starter_score": 2.772,
+      "description": "Flip backward and Channel to charge your Quarterstaff with Lightning. Releasing dashes towards the target location, dama"
+    },
+    {
+      "id": "SolarOrbPlayer",
+      "name": "Solar Orb",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 7,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.05,
+      "gear_adjusted_score": 11.05,
+      "league_starter_score": 2.763,
+      "description": "Create a fiery Orb that periodically releases fiery pulses. Enemies that are very close to the Orb are Ignited. Flamebla"
+    },
+    {
+      "id": "LightningBoltPlayer",
+      "name": "Lightning Bolt",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 10,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 10.824,
+      "gear_adjusted_score": 10.824,
+      "league_starter_score": 2.706,
+      "description": "Call down a Shocking bolt of Lightning to strike enemies in a small area."
+    },
+    {
+      "id": "UniqueBreachLightningBoltPlayer",
+      "name": "Lightning Bolt",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 10,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.5,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 10.824,
+      "gear_adjusted_score": 10.824,
+      "league_starter_score": 2.706,
+      "description": "Call down a Shocking bolt of Lightning to strike enemies in a small area."
+    },
+    {
+      "id": "HammerOfTheGodsPlayer",
+      "name": "Hammer of the Gods",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 29.38,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": -50,
+      "mana_cost": 285,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 15.792,
+      "gear_adjusted_score": 10.265,
+      "league_starter_score": 2.566,
+      "description": "Build Glory by Heavy Stunning enemies. When you have maximum Glory you may entreat the Ancestors to crush your enemies, "
+    },
+    {
+      "id": "WyvernDevourPlayer",
+      "name": "Devour",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 8.55,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 70,
+      "mana_cost": 215,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 15.625,
+      "gear_adjusted_score": 10.156,
+      "league_starter_score": 2.539,
+      "description": "Shapeshift into a Wyvern and devour a Corpse or Cullable enemy, and additional nearby Corpses. For each enemy or corpse "
+    },
+    {
+      "id": "FireboltPlayer",
+      "name": "Firebolt",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 8,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.956,
+      "gear_adjusted_score": 9.956,
+      "league_starter_score": 2.489,
+      "description": "Launch a fiery Projectile towards a target. The Projectile explodes on impact, damaging foes in a small area."
+    },
+    {
+      "id": "LivingBombPlayer",
+      "name": "Living Bomb",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 7,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 516,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 14.733,
+      "gear_adjusted_score": 9.577,
+      "league_starter_score": 2.394,
+      "description": "Plant a seed of Fire inside an enemy. Dealing enough damage to the enemy, or killing it outright, causes the seed to exp"
+    },
+    {
+      "id": "OilBarragePlayer",
+      "name": "Oil Barrage",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 6.62,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 200,
+      "mana_cost": 197,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 14.233,
+      "gear_adjusted_score": 9.56,
+      "league_starter_score": 2.39,
+      "description": "Shapeshift into a Wyvern and spit Oil at enemies, creating Oil Ground where the Projectiles land. Consumes Power Charges"
+    },
+    {
+      "id": "ExsanguinatePlayer",
+      "name": "Exsanguinate",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 8,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 8.96,
+      "gear_adjusted_score": 8.96,
+      "league_starter_score": 2.24,
+      "description": "Expel your own blood as Chaining blood tendrils in a cone in front of you. Enemies Hit by the tendrils take Physical dam"
+    },
+    {
+      "id": "IceShotPlayer",
+      "name": "Ice Shot",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 12.5,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": -10,
+      "mana_cost": 157,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 12.094,
+      "gear_adjusted_score": 8.929,
+      "league_starter_score": 2.232,
+      "description": "Fire an icy arrow that sprays a cone of ice shards when it hits a target."
+    },
+    {
+      "id": "SparkPlayer",
+      "name": "Spark",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 9,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 341,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 12.971,
+      "gear_adjusted_score": 8.431,
+      "league_starter_score": 2.108,
+      "description": "Launch a spray of sparking Projectiles that travel erratically along the ground until they hit an enemy or expire. Consu"
+    },
+    {
+      "id": "EscapeShotPlayer",
+      "name": "Escape Shot",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 11.76,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 290,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 12.642,
+      "gear_adjusted_score": 8.217,
+      "league_starter_score": 2.054,
+      "description": "Leap backwards, firing an icy arrow which can Chill or Freeze enemies around the location from which you escaped. This a"
+    },
+    {
+      "id": "SunderPlayer",
+      "name": "Sunder",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 28.96,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": -60,
+      "mana_cost": 414,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 12.453,
+      "gear_adjusted_score": 8.094,
+      "league_starter_score": 2.024,
+      "description": "Slam the ground, creating a roiling fissure that damages enemies in a sequence of areas in front of you. A number of ene"
+    },
+    {
+      "id": "ReapPlayer",
+      "name": "Reap",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 14,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 8.067,
+      "gear_adjusted_score": 8.067,
+      "league_starter_score": 2.017,
+      "description": "Conjure a bloody scythe that sweeps across the targeted area, dealing Physical damage to enemies and applying Critical W"
+    },
+    {
+      "id": "DisengagePlayer",
+      "name": "Disengage",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 11.18,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 142,
+      "cooldown_sec": 1.5,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 12.018,
+      "gear_adjusted_score": 9.174,
+      "league_starter_score": 1.95,
+      "description": "Jump back as you rupture the earth in front of you with spearpoints, damaging enemies. Consumes the Parried Debuff on Hi"
+    },
+    {
+      "id": "FreezingShardsPlayer",
+      "name": "Freezing Shards",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 11,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 7.767,
+      "gear_adjusted_score": 7.767,
+      "league_starter_score": 1.942,
+      "description": "Launch icy Projectiles in a sweeping arc. Multiple Projectiles can hit the same enemy."
+    },
+    {
+      "id": "FrostDartsPlayer",
+      "name": "Frost Darts",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 13,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 359,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.95,
+      "gear_adjusted_score": 7.768,
+      "league_starter_score": 1.942,
+      "description": "Conjures a number of icy Projectiles that launch towards the target. Projectiles that Hit a Chilled or Frozen target cre"
+    },
+    {
+      "id": "FrostboltPlayer",
+      "name": "Frostbolt",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 12,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 359,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.8,
+      "gear_adjusted_score": 7.67,
+      "league_starter_score": 1.917,
+      "description": "Fire a slow-moving Piercing Projectile that is effective at Chilling enemies and explodes on colliding with terrain."
+    },
+    {
+      "id": "OrbOfStormsPlayer",
+      "name": "Orb of Storms",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 10,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 779,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.5,
+      "gear_adjusted_score": 7.475,
+      "league_starter_score": 1.869,
+      "description": "Create an Orb of electricity that fires Chaining Lightning bolts at nearby enemies. The Orb leaves behind a Lightning In"
+    },
+    {
+      "id": "SnapPlayer",
+      "name": "Snap",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 13,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 538,
+      "cooldown_sec": 4,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 19.12,
+      "gear_adjusted_score": 12.428,
+      "league_starter_score": 1.864,
+      "description": "Consume the elemental energy from a Frozen, Shocked or Ignited enemy, creating an elemental blast that leaves behind an "
+    },
+    {
+      "id": "DetonateDeadPlayer",
+      "name": "Detonate Dead",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 8,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 599,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.2,
+      "gear_adjusted_score": 7.28,
+      "league_starter_score": 1.82,
+      "description": "Cause a Corpse to violently explode, damaging surrounding enemies."
+    },
+    {
+      "id": "EssenceDrainPlayer",
+      "name": "Essence Drain",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 7,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 344,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 11.05,
+      "gear_adjusted_score": 7.183,
+      "league_starter_score": 1.796,
+      "description": "Fire a Projectile that applies a powerful Chaos damage over time debuff to enemies it hits."
+    },
+    {
+      "id": "GeminiSurgePlayer",
+      "name": "Gemini Surge",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 6.58,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 0.0,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 7.074,
+      "gear_adjusted_score": 7.074,
+      "league_starter_score": 1.768,
+      "description": "Grants your weapon Surges. Non-Melee Projectile Attacks with that weapon Consume Surges to cause the Projectiles fired t"
+    },
+    {
+      "id": "VolcanoPlayer",
+      "name": "Volcano",
+      "pool": "str",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 5,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 444,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 10.75,
+      "gear_adjusted_score": 6.987,
+      "league_starter_score": 1.747,
+      "description": "Uplift a volcano from the earth, damaging enemies standing on it and releasing a spray of molten Projectiles. While the "
+    },
+    {
+      "id": "UnearthPlayer",
+      "name": "Unearth",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 15,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 463,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 10.316,
+      "gear_adjusted_score": 6.705,
+      "league_starter_score": 1.676,
+      "description": "Raise spikes of bone from the earth in front of you, damaging enemies. The bones of Corpses and dead Reviving Minions in"
+    },
+    {
+      "id": "EntanglePlayer",
+      "name": "Entangle",
+      "pool": "str",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 10,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 577,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 10.222,
+      "gear_adjusted_score": 6.644,
+      "league_starter_score": 1.661,
+      "description": "Conjures a rootbound fissure that crawls forward, damaging enemies in its path. While the fissure persists, vines lash o"
+    },
+    {
+      "id": "ThunderstormPlayer",
+      "name": "Thunderstorm",
+      "pool": "str",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 9,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 779,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 10.089,
+      "gear_adjusted_score": 6.558,
+      "league_starter_score": 1.639,
+      "description": "Conjure a thunderstorm which causes lightning strikes and torrential rain in an area. Enemies in the area are Drenched, "
+    },
+    {
+      "id": "SuperchargedSlamPlayer",
+      "name": "Supercharged Slam",
+      "pool": "str",
+      "skill_type": "attack",
+      "base_multiplier": 9.21,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 208.1,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.901,
+      "gear_adjusted_score": 6.467,
+      "league_starter_score": 1.617,
+      "description": "Channel to charge up a heavy swing, drawing earth from the ground to enlarge your mace. Release to Slam the ground, deal"
+    },
+    {
+      "id": "BoneCagePlayer",
+      "name": "Bone Cage",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 15,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 487,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.8,
+      "gear_adjusted_score": 6.37,
+      "league_starter_score": 1.593,
+      "description": "Raise a ring of bone spikes around you. The spikes are destroyed when enemies touch them, damaging and Pinning those ene"
+    },
+    {
+      "id": "CometPlayer",
+      "name": "Comet",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 13,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 1049,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.56,
+      "gear_adjusted_score": 6.214,
+      "league_starter_score": 1.554,
+      "description": "Call down a mass of ice from the sky, dealing high damage at the targeted location. Targeting close to you will cause yo"
+    },
+    {
+      "id": "WindSerpentsFuryPlayer",
+      "name": "Wind Serpent's Fury",
+      "pool": "dex",
+      "skill_type": "attack",
+      "base_multiplier": 21.71,
+      "crit_chance_pct": 5.0,
+      "attack_speed_modifier_pct": -60,
+      "mana_cost": 269,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.335,
+      "gear_adjusted_score": 6.068,
+      "league_starter_score": 1.517,
+      "description": "Consume all Frenzy Charges to perform a gigantic spear thrust that Knocks Back enemies. For each Frenzy Charge consumed,"
+    },
+    {
+      "id": "ThrashingVinesPlayer",
+      "name": "Thrashing Vines",
+      "pool": "str",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 10,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 920,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.2,
+      "gear_adjusted_score": 5.98,
+      "league_starter_score": 1.495,
+      "description": "Spur the growth of huge vines, which emerge randomly within the target area. The vines crash to the ground then retreat,"
+    },
+    {
+      "id": "BallLightningPlayer",
+      "name": "Ball Lightning",
+      "pool": "int",
+      "skill_type": "spell",
+      "base_multiplier": 0.0,
+      "crit_chance_pct": 9,
+      "attack_speed_modifier_pct": 0,
+      "mana_cost": 580,
+      "cooldown_sec": 0.0,
+      "has_exotic_cost": false,
+      "level_requirement": 90,
+      "damage_score": 9.08,
+      "gear_adjusted_score": 5.902,
+      "league_starter_score": 1.476,
+      "description": "Fire a slow-moving Projectile that moves through enemies. The Projectile itself does not Hit enemies, but repeatedly dis"
+    }
+  ]
+}
