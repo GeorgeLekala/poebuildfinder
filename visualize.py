@@ -318,6 +318,21 @@ html = f"""<!DOCTYPE html>
   .guide-col {{ background:#0d0f14; border:1px solid; border-radius:6px; padding:14px; }}
   details summary {{ cursor:pointer; list-style:none; }}
   details summary::-webkit-details-marker {{ display:none; }}
+  /* Build evaluator */
+  .build-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; margin-bottom:24px; }}
+  .build-card {{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; border-top:3px solid var(--gold); }}
+  .section-note {{ color:var(--muted); font-size:0.78rem; line-height:1.5; margin:-6px 0 14px; }}
+  .build-title {{ font-size:1rem; font-weight:800; color:var(--accent); margin-bottom:3px; }}
+  .build-sub {{ color:var(--muted); font-size:0.76rem; margin-bottom:10px; }}
+  .build-score {{ color:var(--gold); font-size:1.45rem; font-weight:800; line-height:1; }}
+  .metric-row {{ display:flex; align-items:center; gap:8px; margin-top:6px; }}
+  .metric-label {{ width:58px; color:var(--muted); font-size:0.68rem; text-transform:uppercase; }}
+  .metric-track {{ flex:1; height:6px; border-radius:3px; background:#0d0f14; overflow:hidden; }}
+  .metric-fill {{ height:100%; border-radius:3px; background:linear-gradient(90deg,var(--green),var(--gold)); }}
+  .metric-val {{ width:34px; text-align:right; color:var(--muted); font-size:0.7rem; }}
+  .source-badge {{ display:inline-block; border-radius:3px; padding:1px 6px; font-size:0.63rem; font-weight:700; margin-left:6px; }}
+  .source-badge.community {{ background:#1a1400; color:var(--gold); border:1px solid #5c4a18; }}
+  .source-badge.data {{ background:#071d14; color:var(--green); border:1px solid #164a32; }}
 </style>
 </head>
 <body>
@@ -330,6 +345,8 @@ html = f"""<!DOCTYPE html>
       Patch <span>{data["meta"]["patch_label"]}</span> &nbsp;&middot;&nbsp;
       Game version <span>{data["meta"]["game_version"]}</span> &nbsp;&middot;&nbsp;
       <span>{data["meta"]["total_skills_analyzed"]}</span> skills analyzed &nbsp;&middot;&nbsp;
+      <span>{data["meta"].get("total_builds_evaluated", 0)}</span> builds evaluated &nbsp;&middot;&nbsp;
+      <span>{data["meta"].get("data_discovered_builds", 0)}</span> data-discovered / <span>{data["meta"].get("community_seeded_builds", 0)}</span> community-seeded &nbsp;&middot;&nbsp;
       Generated <span>{data["meta"]["generated_at"][:10]}</span>
     </div>
   </div>
@@ -364,14 +381,22 @@ html = f"""<!DOCTYPE html>
   </div>
 </div>
 
-<!-- Class Rankings -->
-<h2 style="margin-bottom:14px">Model Rankings — Raw Data Score</h2>
-<div class="class-grid" id="classGrid"></div>
+<!-- Build Rankings -->
+<h2 style="margin-bottom:14px">Build Rankings &mdash; Overall Evaluator</h2>
+<p class="section-note">Overall rankings mix raw-data discoveries with community-seeded builds. The badge on each card shows whether the model discovered the archetype from RePoE data alone or evaluated a build found online.</p>
+<div class="build-grid" id="buildGrid"></div>
 
-<!-- Build Guides -->
-<h2 style="margin-bottom:6px">Top 5 Build Guides &mdash; S-Tier Ascendancies</h2>
-<p style="font-size:0.78rem;color:var(--muted);margin-bottom:16px">Community-validated builds for POE2 0.5. Each guide includes league start and endgame paths, and explains exactly where our raw-data model agrees with player experience &mdash; and where data gaps cause it to diverge.</p>
-{guides_html}
+<h2 style="margin-bottom:14px">Raw Data Discoveries</h2>
+<p class="section-note">These are generated from skill stats, gem tags, class legality, and ascendancy heuristics only. No online build name or package is seeded here.</p>
+<div class="build-grid" id="dataBuildGrid"></div>
+
+<h2 style="margin-bottom:14px">Community Builds Explained</h2>
+<p class="section-note">These start from online build guides, then the evaluator rationalizes why they are strong or weak using the same raw metrics.</p>
+<div class="build-grid" id="communityBuildGrid"></div>
+
+<!-- Class Rankings -->
+<h2 style="margin-bottom:14px">Best Build By Class</h2>
+<div class="class-grid" id="classGrid"></div>
 
 <!-- Skill data panel -->
 <div class="panel">
@@ -400,7 +425,57 @@ html = f"""<!DOCTYPE html>
 <script>
 const DATA = {json_blob};
 const classes = DATA.class_rankings;
+const builds = DATA.build_rankings || [];
+const dataBuilds = DATA.data_discovered_builds || builds.filter(b => b.source_type === 'data_discovered');
+const communityBuilds = DATA.community_builds || builds.filter(b => b.source_type === 'community_seeded');
 const skills  = DATA.top_50_skills;
+
+function sourceBadge(b) {{
+  return b.source_type === 'community_seeded'
+    ? '<span class="source-badge community">COMMUNITY-SEED</span>'
+    : '<span class="source-badge data">DATA-DISCOVERED</span>';
+}}
+
+function renderBuildCards(targetId, list, limit) {{
+  const gridEl = document.getElementById(targetId);
+  if (!gridEl) return;
+  list.slice(0, limit).forEach(b => {{
+    const card = document.createElement('div');
+    card.className = 'build-card';
+    const c = b.components;
+    const source = b.source_url ? `<a href="${{b.source_url}}" style="color:var(--gold);text-decoration:none" target="_blank">${{b.source_label || 'Community source'}}</a>` : '';
+    const raw = b.raw_counterpart ? `<div style="margin-top:7px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Closest raw model:</strong> #${{b.raw_counterpart.overall_rank}} overall / #${{b.raw_counterpart.data_rank}} data-only - ${{b.raw_counterpart.archetype}} (${{b.raw_counterpart.build_score.toFixed(1)}})</div>` : '';
+    const metrics = [
+      ['Clear', c.clear],
+      ['Boss', c.boss],
+      ['Defense', c.defense],
+      ['Move', c.mobility],
+      ['Cost', c.economy],
+    ];
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+        <div>
+          <div class="build-title">#${{b.rank}} ${{b.archetype}}${{sourceBadge(b)}}</div>
+          <div class="build-sub">${{b.class}} / ${{b.ascendancy}} &nbsp;&middot;&nbsp; Primary: ${{b.primary_skill}}${{b.secondary_skills.length?' + '+b.secondary_skills.join(' + '):''}}</div>
+        </div>
+        <div style="text-align:right"><div class="build-score">${{b.build_score.toFixed(1)}}</div><div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase">Build</div></div>
+      </div>
+      <div style="font-size:0.73rem;color:var(--muted);margin:8px 0 10px">${{b.style}} &nbsp;&middot;&nbsp; ${{b.evidence_basis || ''}}</div>
+      ${{metrics.map(([label,val])=>`<div class="metric-row"><div class="metric-label">${{label}}</div><div class="metric-track"><div class="metric-fill" style="width:${{val}}%"></div></div><div class="metric-val">${{val.toFixed(0)}}</div></div>`).join('')}}
+      <div style="margin-top:12px;font-size:0.72rem;color:var(--text);line-height:1.55">${{b.reasons.join(' &middot; ')}}</div>
+      ${{raw}}
+      ${{b.community_claim?`<div style="margin-top:7px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Community:</strong> ${{b.community_claim}}</div>`:''}}
+      ${{b.model_gap?`<div style="margin-top:4px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Model note:</strong> ${{b.model_gap}}</div>`:''}}
+      ${{source?`<div style="margin-top:6px;font-size:0.68rem">${{source}}</div>`:''}}
+      <div style="margin-top:5px;font-size:0.7rem;color:var(--muted)">Cautions: ${{b.cautions.join(' &middot; ')}}</div>
+    `;
+    gridEl.appendChild(card);
+  }});
+}}
+
+renderBuildCards('buildGrid', builds, 12);
+renderBuildCards('dataBuildGrid', dataBuilds, 8);
+renderBuildCards('communityBuildGrid', communityBuilds, 8);
 
 function poolClass(cls) {{
   if (['Sorceress','Witch'].includes(cls.class)) return 'int';
@@ -423,14 +498,14 @@ classes.forEach(cls => {{
       <div><div class="class-name">#${{cls.rank}} ${{cls.class}}</div><div class="class-asc">${{cls.ascendancies.join(' &middot; ')}}</div></div>
       <div style="font-size:0.7rem;color:var(--muted)">${{cls.primary_weapon}}</div>
     </div>
-    <div class="class-skill">${{cls.best_skill}}</div>
+    <div class="class-skill">${{cls.best_archetype || cls.best_skill}}</div>
     <div style="background:#0d0f14;border-radius:4px;height:6px;margin:8px 0">
       <div style="width:${{pct}}%;height:100%;border-radius:4px;background:${{barClr}}"></div>
     </div>
     <div class="class-score-row">
-      <div class="score-box"><div class="val">${{cls.league_starter_score.toFixed(2)}}</div><div class="lbl">Starter</div></div>
-      <div class="score-box"><div class="val">${{cls.damage_score.toFixed(2)}}</div><div class="lbl">Raw DMG</div></div>
-      <div class="score-box"><div class="val">${{cls.gear_adjusted_score.toFixed(2)}}</div><div class="lbl">Gear Adj</div></div>
+      <div class="score-box"><div class="val">${{cls.league_starter_score.toFixed(2)}}</div><div class="lbl">Build</div></div>
+      <div class="score-box"><div class="val">${{cls.damage_score.toFixed(1)}}</div><div class="lbl">Damage</div></div>
+      <div class="score-box"><div class="val">${{cls.gear_adjusted_score.toFixed(1)}}</div><div class="lbl">Farm</div></div>
     </div>
     <div class="top-skills">
       ${{top3.map(s=>`<div class="top-skill-row"><span style="color:var(--text)">${{s.name}}<span class="tag ${{s.type}}">${{s.type}}</span></span><span style="color:var(--muted)">${{s.score}}</span></div>`).join('')}}

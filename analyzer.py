@@ -10,6 +10,7 @@ Usage:
 """
 
 import json
+import math
 import os
 import sys
 import urllib.request
@@ -36,48 +37,351 @@ CLASS_MAP = {
         "skill_types": ["dex"],
         "ascendancies": ["Deadeye", "Pathfinder", "Amazon"],
         "primary_weapon": "bow",
+        "allowed_crafting_types": ["Bow"],
     },
     "Mercenary": {
-        "skill_types": ["dex", "int"],
+        "skill_types": ["dex", "str"],
         "ascendancies": ["Tactician", "Witchhunter", "Gemling Legionnaire"],
         "primary_weapon": "crossbow",
+        "allowed_crafting_types": ["Crossbow"],
     },
     "Huntress": {
         "skill_types": ["dex"],
         "ascendancies": ["Spirit Walker", "Amazon", "Ritualist"],
         "primary_weapon": "spear",
+        "allowed_crafting_types": ["Spear"],
     },
     "Monk": {
         "skill_types": ["dex", "int"],
         "ascendancies": ["Martial Artist", "Invoker", "Acolyte of Chayula"],
         "primary_weapon": "quarterstaff",
+        "allowed_crafting_types": ["Quarterstaff", "Staff"],
     },
     "Sorceress": {
         "skill_types": ["int"],
         "ascendancies": ["Stormweaver", "Chronomancer", "Archmage"],
         "primary_weapon": "wand/staff",
+        "allowed_crafting_types": ["Elemental", "Occult"],
     },
     "Witch": {
         "skill_types": ["int"],
         "ascendancies": ["Infernalist", "Blood Mage", "Lich"],
         "primary_weapon": "wand/staff",
+        "allowed_crafting_types": ["Occult", "Elemental"],
     },
     "Druid": {
         "skill_types": ["int", "str"],
         "ascendancies": ["Oracle", "Shaman", "Disciple of Varashta"],
         "primary_weapon": "staff",
+        "allowed_crafting_types": ["Primal", "Elemental", "Spear"],
     },
     "Warrior": {
         "skill_types": ["str"],
         "ascendancies": ["Titan", "Warbringer", "Smith of Kitava"],
         "primary_weapon": "mace",
+        "allowed_crafting_types": ["Mace"],
     },
     "Marauder": {
         "skill_types": ["str"],
         "ascendancies": ["Titan", "Warbringer", "Chieftain"],
         "primary_weapon": "axe/mace",
+        "allowed_crafting_types": ["Axe", "Mace"],
     },
 }
+
+GENERIC_CRAFTING_TYPES = {"Elemental", "Occult", "Primal"}
+
+ASCENDANCY_PROFILES = {
+    "Deadeye": {
+        "tags": {"projectile", "chaining", "cold", "lightning", "repeatable"},
+        "crafting_types": {"Bow"},
+        "clear": 12,
+        "boss": 7,
+        "defense": 4,
+        "mobility": 14,
+    },
+    "Pathfinder": {
+        "tags": {"poison", "chaos", "projectile", "duration", "persistent"},
+        "crafting_types": {"Bow"},
+        "clear": 6,
+        "boss": 4,
+        "defense": 12,
+        "mobility": 8,
+        "economy": 8,
+    },
+    "Amazon": {
+        "tags": {"projectile", "spear", "melee", "critical", "area"},
+        "crafting_types": {"Spear", "Bow"},
+        "clear": 8,
+        "boss": 10,
+        "defense": 5,
+        "mobility": 8,
+    },
+    "Tactician": {
+        "tags": {"projectile", "lightning", "chaining", "ammunition", "area"},
+        "crafting_types": {"Crossbow"},
+        "clear": 14,
+        "boss": 6,
+        "defense": 12,
+        "mobility": 10,
+    },
+    "Witchhunter": {
+        "tags": {"projectile", "attack", "fire", "physical", "detonator"},
+        "crafting_types": {"Crossbow"},
+        "clear": 7,
+        "boss": 14,
+        "defense": 5,
+        "mobility": 6,
+    },
+    "Gemling Legionnaire": {
+        "tags": {"projectile", "attack", "spell", "repeatable"},
+        "crafting_types": {"Crossbow"},
+        "clear": 6,
+        "boss": 6,
+        "defense": 8,
+        "mobility": 5,
+        "economy": 12,
+    },
+    "Spirit Walker": {
+        "tags": {"area", "duration", "wind", "blind", "projectile"},
+        "crafting_types": {"Spear"},
+        "clear": 12,
+        "boss": 7,
+        "defense": 12,
+        "mobility": 12,
+    },
+    "Ritualist": {
+        "tags": {"physical", "chaos", "duration", "area", "minion"},
+        "crafting_types": {"Spear", "Occult"},
+        "clear": 5,
+        "boss": 9,
+        "defense": 10,
+        "mobility": 3,
+    },
+    "Martial Artist": {
+        "tags": {"melee", "area", "strike", "quarterstaff"},
+        "crafting_types": {"Quarterstaff", "Staff"},
+        "clear": 13,
+        "boss": 9,
+        "defense": 12,
+        "mobility": 13,
+    },
+    "Invoker": {
+        "tags": {"cold", "lightning", "fire", "melee", "area", "spell"},
+        "crafting_types": {"Quarterstaff", "Elemental"},
+        "clear": 9,
+        "boss": 9,
+        "defense": 8,
+        "mobility": 7,
+    },
+    "Acolyte of Chayula": {
+        "tags": {"chaos", "melee", "area", "duration"},
+        "crafting_types": {"Quarterstaff", "Occult"},
+        "clear": 6,
+        "boss": 10,
+        "defense": 13,
+        "mobility": 5,
+    },
+    "Stormweaver": {
+        "tags": {"lightning", "cold", "projectile", "chaining", "spell", "duration"},
+        "crafting_types": {"Elemental"},
+        "clear": 15,
+        "boss": 9,
+        "defense": 7,
+        "mobility": 8,
+    },
+    "Chronomancer": {
+        "tags": {"spell", "duration", "area", "cooldown"},
+        "crafting_types": {"Elemental", "Occult"},
+        "clear": 5,
+        "boss": 8,
+        "defense": 15,
+        "mobility": 10,
+    },
+    "Archmage": {
+        "tags": {"spell", "lightning", "projectile", "chaining"},
+        "crafting_types": {"Elemental"},
+        "clear": 10,
+        "boss": 13,
+        "defense": 6,
+        "mobility": 4,
+        "economy": -6,
+    },
+    "Infernalist": {
+        "tags": {"fire", "ignite", "minion", "chaos", "spell", "area"},
+        "crafting_types": {"Occult", "Elemental"},
+        "clear": 9,
+        "boss": 8,
+        "defense": 11,
+        "mobility": 5,
+    },
+    "Blood Mage": {
+        "tags": {"spell", "critical", "physical", "lightning", "fire", "area"},
+        "crafting_types": {"Occult", "Elemental"},
+        "clear": 8,
+        "boss": 14,
+        "defense": 12,
+        "mobility": 3,
+    },
+    "Lich": {
+        "tags": {"chaos", "duration", "spell", "minion", "physical"},
+        "crafting_types": {"Occult"},
+        "clear": 6,
+        "boss": 10,
+        "defense": 15,
+        "mobility": 3,
+    },
+    "Oracle": {
+        "tags": {"spell", "area", "duration", "cold", "lightning"},
+        "crafting_types": {"Primal", "Elemental"},
+        "clear": 8,
+        "boss": 8,
+        "defense": 13,
+        "mobility": 4,
+    },
+    "Shaman": {
+        "tags": {"primal", "fire", "area", "duration", "spell", "totem"},
+        "crafting_types": {"Primal"},
+        "clear": 10,
+        "boss": 10,
+        "defense": 9,
+        "mobility": 3,
+    },
+    "Disciple of Varashta": {
+        "tags": {"chaos", "poison", "duration", "area"},
+        "crafting_types": {"Primal", "Occult"},
+        "clear": 7,
+        "boss": 11,
+        "defense": 11,
+        "mobility": 4,
+    },
+    "Titan": {
+        "tags": {"melee", "slam", "area", "physical", "stun"},
+        "crafting_types": {"Mace"},
+        "clear": 5,
+        "boss": 15,
+        "defense": 16,
+        "mobility": -2,
+    },
+    "Warbringer": {
+        "tags": {"warcry", "melee", "area", "physical", "minion"},
+        "crafting_types": {"Mace", "Axe"},
+        "clear": 7,
+        "boss": 9,
+        "defense": 14,
+        "mobility": 0,
+    },
+    "Smith of Kitava": {
+        "tags": {"fire", "armour", "melee", "area", "physical"},
+        "crafting_types": {"Mace"},
+        "clear": 8,
+        "boss": 10,
+        "defense": 15,
+        "mobility": -1,
+    },
+    "Chieftain": {
+        "tags": {"fire", "slam", "area", "totem", "ignite"},
+        "crafting_types": {"Axe", "Mace"},
+        "clear": 8,
+        "boss": 10,
+        "defense": 14,
+        "mobility": -1,
+    },
+}
+
+CURATED_ARCHETYPES = [
+    {
+        "name": "Ballcano Blood Mage",
+        "class": "Witch",
+        "ascendancy": "Blood Mage",
+        "primary_skill_id": "BallLightningPlayer",
+        "secondary_skill_ids": ["VolcanoPlayer"],
+        "style": "large AoE mapper + bossing setup",
+        "bonuses": {"clear": 10, "boss": 12, "defense": 4, "mobility": 0, "economy": -6},
+        "source_label": "Mobalytics Ballcano Blood Mage",
+        "source_url": "https://mobalytics.gg/poe-2/builds/ballcano-bloodmage-endgame-annihilator",
+        "community_claim": "Online guide calls out screenwide Ball Lightning mapping, lingering ignited ground, and Volcano boss damage.",
+        "model_gap": "Unique/projectile support interactions such as Sire of Shards are not in raw gem data, so the overlay adds combo scaling.",
+    },
+    {
+        "name": "Archmage Spark Stormweaver",
+        "class": "Sorceress",
+        "ascendancy": "Stormweaver",
+        "primary_skill_id": "SparkPlayer",
+        "secondary_skill_ids": ["ArchmagePlayer", "OrbOfStormsPlayer"],
+        "style": "screen-wide projectile mapper",
+        "bonuses": {"clear": 14, "boss": 8, "defense": 2, "mobility": 5, "economy": -10},
+        "source_label": "Mobalytics Spark Stormweaver",
+        "source_url": "https://mobalytics.gg/poe-2/builds/animeprincess-stormweaver-sorc-league-starter",
+        "community_claim": "Online league-starter guide emphasizes Spark from the first zone, Orb of Storms scaling, strong clear, bosses, and freeze safety.",
+        "model_gap": "Archmage, Orb of Storms limits, and later Cast-on-Crit Comet scaling are external engines layered on top of Spark.",
+    },
+    {
+        "name": "Galvanic Shards Tactician",
+        "class": "Mercenary",
+        "ascendancy": "Tactician",
+        "primary_skill_id": "GalvanicShardsPlayer",
+        "secondary_skill_ids": ["StormblastBoltsPlayer"],
+        "style": "crossbow chain mapper",
+        "bonuses": {"damage": 12, "clear": 12, "boss": 15, "defense": 8, "mobility": 8, "economy": 2},
+        "source_label": "Mobalytics Tactician builds / community build index",
+        "source_url": "https://mobalytics.gg/poe-2/tactician-builds",
+        "community_claim": "Current Tactician listings and community starter indexes keep crossbow projectile setups in the league-start conversation.",
+        "model_gap": "Raw Galvanic Shards damage is low per hit, but the model boosts it for projectile count, chaining, Stormblast pairing, and Tactician utility.",
+    },
+    {
+        "name": "Whirling Assault Martial Artist",
+        "class": "Monk",
+        "ascendancy": "Martial Artist",
+        "primary_skill_id": "WhirlingAssaultPlayer",
+        "secondary_skill_ids": ["TempestBellPlayer"],
+        "style": "fast melee AoE farmer",
+        "bonuses": {"damage": 26, "clear": 22, "boss": 22, "defense": 12, "mobility": 12, "economy": 3},
+        "source_label": "Mobalytics Spin To Win Martial Artist",
+        "source_url": "https://mobalytics.gg/poe-2/builds/spin-to-win-titan-whirling-assault",
+        "community_claim": "Online guide highlights Whirling Assault speed, damage, tankiness, passive bell spawning, and Tempest Bell rare/boss damage.",
+        "model_gap": "The raw Whirling Assault gem is modest; Martial Artist bell generation and Tempest Bell scaling live outside the primary gem record.",
+    },
+    {
+        "name": "Twister Spirit Walker",
+        "class": "Huntress",
+        "ascendancy": "Spirit Walker",
+        "primary_skill_id": "TwisterPlayer",
+        "secondary_skill_ids": ["WhirlingSlashPlayer"],
+        "style": "duration AoE spear mapper",
+        "bonuses": {"clear": 12, "boss": 6, "defense": 10, "mobility": 10, "economy": 3},
+        "source_label": "Mobalytics Spirit Walker Twister",
+        "source_url": "https://mobalytics.gg/poe-2/profile/siahz/builds/siahz-s-spirit-walker-twister",
+        "community_claim": "Community guides list Twister Spirit Walker as a 0.5 league starter built around moving duration AoE.",
+        "model_gap": "Twister's real damage comes from repeated hits and Whirling Slash/Whirlwind consumption, which raw base multiplier undersells.",
+    },
+    {
+        "name": "Ice Shot Deadeye",
+        "class": "Ranger",
+        "ascendancy": "Deadeye",
+        "primary_skill_id": "IceShotPlayer",
+        "secondary_skill_ids": ["SnipePlayer"],
+        "style": "freeze-based bow mapper",
+        "bonuses": {"clear": 10, "boss": 5, "defense": 10, "mobility": 12, "economy": 5},
+        "source_label": "Mobalytics Ice Shot Deadeye",
+        "source_url": "https://mobalytics.gg/poe-2/profile/fubgun/builds/0-5-ice-shot-deadeye-leveling-guide",
+        "community_claim": "Online tier lists/guides emphasize fast Ice Shot clear, Snipe single target, and freeze as defense.",
+        "model_gap": "Freeze uptime, explosions, and bow gearing are only partially visible in raw gem stats.",
+    },
+    {
+        "name": "Plant Oracle Druid",
+        "class": "Druid",
+        "ascendancy": "Oracle",
+        "primary_skill_id": "EntanglePlayer",
+        "secondary_skill_ids": ["ThunderstormPlayer", "ThrashingVinesPlayer"],
+        "style": "cheap one-button plant mapper",
+        "bonuses": {"damage": 12, "clear": 8, "boss": 15, "defense": 6, "mobility": 4, "economy": 6},
+        "source_label": "Boostmatch Druid Oracle guide",
+        "source_url": "https://boostmatch.gg/blog/poe-2/articles/poe2-druid-best-build-guide-0-5",
+        "community_claim": "Online guide describes Entangle as level-1 primary clear that remains relevant through pinnacle content with Thunderstorm/Thrashing Vines support.",
+        "model_gap": "Cast-on-Crit, Drench/Shock, and plant-trigger loops are multi-skill mechanics not captured by Entangle alone.",
+    },
+]
 
 # Skills to skip — utility, movement, auras, buffs, triggered internals
 SKIP_KEYWORDS = [
@@ -124,13 +428,130 @@ def load_all_data(force_refresh: bool) -> dict:
 
 # ── Skill scoring ─────────────────────────────────────────────────────────────
 
-def is_damage_skill(name: str, skill: dict) -> bool:
+def clamp(value: float, low: float = 0.0, high: float = 100.0) -> float:
+    return max(low, min(high, value))
+
+
+def build_gem_index(skill_gems: dict) -> dict:
+    """Map granted skill ids to active gem metadata."""
+    index = {}
+    for gem in skill_gems.values():
+        if gem.get("gem_type") != "active":
+            continue
+        display_name = (gem.get("base_item") or {}).get("display_name")
+        if not display_name or display_name.startswith("[DNT"):
+            continue
+        compact = {
+            "gem_id": (gem.get("base_item") or {}).get("id"),
+            "display_name": display_name,
+            "crafting_level": gem.get("crafting_level", 0),
+            "crafting_types": gem.get("crafting_types") or [],
+            "tags": gem.get("tags") or [],
+            "recommended_supports": gem.get("recommended_supports") or [],
+        }
+        for skill_id in gem.get("grants_skills") or []:
+            current = index.get(skill_id)
+            # Prefer entries that expose a crafting category; they are usually the real gem.
+            if current is None or (compact["crafting_types"] and not current["crafting_types"]):
+                index[skill_id] = compact
+    return index
+
+
+def flatten_stats(skill: dict) -> list[tuple[str, float]]:
+    stats = []
+    for stat_set in skill.get("statSets", []) or []:
+        for name, value in stat_set.get("constantStats", []) or []:
+            if isinstance(value, (int, float)):
+                stats.append((name, value))
+    return stats
+
+
+def collect_features(skill: dict, gem_meta: dict = None) -> dict:
+    tags = set((gem_meta or {}).get("tags") or [])
+    crafting_types = set((gem_meta or {}).get("crafting_types") or [])
+    flags = set()
+    stats = flatten_stats(skill)
+    stat_names = set()
+    max_radius = 0
+    max_projectiles = 0
+    max_chains = 0
+    duration_ms = 0
+    hit_frequency_ms = 0
+    can_move = False
+
+    for stat_set in skill.get("statSets", []) or []:
+        flags.update(k for k, v in (stat_set.get("baseFlags") or {}).items() if v)
+        stat_names.update(stat_set.get("stats") or [])
+        if "can_perform_skill_while_moving" in (stat_set.get("stats") or []):
+            can_move = True
+
+    for name, value in stats:
+        stat_names.add(name)
+        if "area_of_effect_radius" in name:
+            max_radius = max(max_radius, value)
+        if name == "base_number_of_projectiles":
+            max_projectiles = max(max_projectiles, value)
+        if name == "number_of_chains":
+            max_chains = max(max_chains, value)
+        if name == "base_skill_effect_duration":
+            duration_ms = max(duration_ms, value)
+        if "hit_frequency_ms" in name:
+            hit_frequency_ms = value if not hit_frequency_ms else min(hit_frequency_ms, value)
+
+    desc = (skill.get("description") or "").lower()
+    lowered_tags = {t.lower() for t in tags}
+    keywords = {
+        "freeze": "freeze" in desc or "cold" in lowered_tags,
+        "chill": "chill" in desc,
+        "shock": "shock" in desc or "lightning" in lowered_tags,
+        "ignite": "ignite" in desc or "fire" in lowered_tags,
+        "blind": "blind" in desc,
+        "pin": "pin" in desc,
+        "slow": "slow" in desc,
+        "stun": "stun" in desc,
+        "hinder": "hinder" in desc,
+        "knockback": "knockback" in desc,
+        "conditional": any(x in desc for x in [
+            "requires", "consumes", "glory", "charges", "detonator",
+            "corpse", "combo", "infusion", "cull threshold",
+        ]) or "conditional" in lowered_tags,
+        "reload": "reload" in desc or "ammunition" in lowered_tags,
+        "channeling": "channelling" in lowered_tags or "channel" in desc,
+        "duration": "duration" in lowered_tags or duration_ms > 0,
+        "sustained": "sustained" in lowered_tags or hit_frequency_ms > 0,
+        "repeatable": "repeatable" in lowered_tags,
+        "melee": "melee" in lowered_tags or "melee" in flags,
+        "projectile": "projectile" in lowered_tags or "projectile" in flags,
+        "area": "area" in lowered_tags or "area" in flags or max_radius > 0,
+        "chain": "chaining" in lowered_tags or max_chains > 0 or "chain" in desc,
+        "spell": "spell" in lowered_tags or "spell" in flags,
+        "attack": "attack" in lowered_tags or "attack" in flags,
+        "movement": can_move or any(x in desc for x in ["dash", "leap", "advance", "jump"]),
+    }
+
+    return {
+        "tags": sorted(tags),
+        "crafting_types": sorted(crafting_types),
+        "weapon_types": sorted((skill.get("weaponTypes") or {}).keys()),
+        "flags": sorted(flags),
+        "stat_names": sorted(stat_names),
+        "max_radius": max_radius,
+        "max_projectiles": max_projectiles,
+        "max_chains": max_chains,
+        "duration_ms": duration_ms,
+        "hit_frequency_ms": hit_frequency_ms,
+        "can_move": can_move,
+        "keywords": keywords,
+    }
+
+
+def is_damage_skill(name: str, skill: dict, gem_meta: dict = None) -> bool:
     """Filter out non-damage skills, hidden/internal, and triggered effects."""
     # Exclude hidden internal skills (triggered effects, sub-skills)
-    if skill.get("hidden", False):
+    if skill.get("hidden", False) and not gem_meta:
         return False
     # Must have a display name (no baseTypeName = internal skill)
-    if not skill.get("baseTypeName") and not skill.get("description"):
+    if not skill.get("baseTypeName") and not skill.get("description") and not gem_meta:
         return False
     name_lower = name.lower()
     for kw in SKIP_KEYWORDS:
@@ -153,7 +574,7 @@ def is_damage_skill(name: str, skill: dict) -> bool:
     return has_damage and not only_utility
 
 
-def score_skill(name: str, skill: dict):
+def score_skill(name: str, skill: dict, gem_meta: dict = None):
     """
     Compute a damage score from raw game data.
 
@@ -252,8 +673,650 @@ def score_skill(name: str, skill: dict):
         "damage_score": damage_score,
         "gear_adjusted_score": gear_adj,
         "league_starter_score": starter_score,
+        "crafting_level": (gem_meta or {}).get("crafting_level", 0),
         "description": (skill.get("description") or "")[:120],
     }
+
+
+# ── Build scoring ─────────────────────────────────────────────────────────────
+
+def normalize_to_100(value: float, max_value: float) -> float:
+    if max_value <= 0:
+        return 0.0
+    return clamp(100.0 * math.log1p(value) / math.log1p(max_value))
+
+
+def skill_tag_set(skill: dict) -> set:
+    features = skill.get("features", {})
+    return set(features.get("tags", [])) | set(features.get("flags", []))
+
+
+def skill_crafting_set(skill: dict) -> set:
+    features = skill.get("features", {})
+    crafting = set(features.get("crafting_types", []))
+    crafting.update(features.get("weapon_types", []))
+    return crafting
+
+
+def is_legal_for_class(skill: dict, cls_info: dict) -> bool:
+    crafting = skill_crafting_set(skill)
+    allowed = set(cls_info.get("allowed_crafting_types", []))
+    pool_ok = skill["pool"] in set(cls_info.get("skill_types", []))
+
+    if crafting & allowed:
+        return True
+
+    # Elemental/Occult/Primal are broad gem categories rather than weapon locks.
+    if crafting and crafting <= GENERIC_CRAFTING_TYPES:
+        return bool(crafting & allowed)
+
+    # Some weapon-granted or unique skills have no craft type. Keep them only
+    # when the stat pool aligns with a matching broad caster/attack profile.
+    if not crafting:
+        keywords = skill["features"]["keywords"]
+        allowed_generic = bool(allowed & GENERIC_CRAFTING_TYPES)
+        if keywords["spell"]:
+            return pool_ok and allowed_generic
+        return pool_ok
+
+    return False
+
+
+def is_primary_build_skill(skill: dict) -> bool:
+    tags = {t.lower() for t in skill.get("tags", [])}
+    if skill["id"].endswith("BuffPlayer"):
+        return False
+    if tags & {"aura", "herald"}:
+        return False
+    if "buff" in tags and ("persistent" in tags or skill["base_multiplier"] == 0):
+        return False
+    return True
+
+
+def ascendancy_bonus(ascendancy: str, skill: dict) -> dict:
+    profile = ASCENDANCY_PROFILES.get(ascendancy, {})
+    tags = {t.lower() for t in skill_tag_set(skill)}
+    crafting = set(skill_crafting_set(skill))
+    preferred_tags = {t.lower() for t in profile.get("tags", set())}
+    preferred_crafting = set(profile.get("crafting_types", set()))
+    tag_hits = len(tags & preferred_tags)
+    craft_hit = 1 if crafting & preferred_crafting else 0
+    synergy = min(16, tag_hits * 3 + craft_hit * 5)
+    return {
+        "clear": profile.get("clear", 0) + synergy * 0.35,
+        "boss": profile.get("boss", 0) + synergy * 0.30,
+        "defense": profile.get("defense", 0) + synergy * 0.20,
+        "mobility": profile.get("mobility", 0) + synergy * 0.15,
+        "economy": profile.get("economy", 0),
+        "synergy": synergy,
+    }
+
+
+def compute_skill_components(skill: dict, max_gear_score: float) -> dict:
+    f = skill["features"]
+    k = f["keywords"]
+    damage = normalize_to_100(skill["gear_adjusted_score"], max_gear_score)
+
+    clear = 34
+    if k["area"]:
+        clear += 16
+    if k["projectile"]:
+        clear += 10
+    if k["chain"]:
+        clear += 14
+    if k["duration"]:
+        clear += 8
+    if k["sustained"]:
+        clear += 10
+    if k["repeatable"]:
+        clear += 7
+    if f["max_projectiles"] >= 3:
+        clear += min(18, f["max_projectiles"] * 2)
+    if f["max_radius"] >= 18:
+        clear += 8
+    if f["max_radius"] >= 28:
+        clear += 8
+    if f["hit_frequency_ms"] and f["hit_frequency_ms"] <= 350:
+        clear += 8
+    if k["melee"] and not k["area"]:
+        clear -= 10
+    if skill["cooldown_sec"] >= 4:
+        clear -= 12
+    if k["conditional"]:
+        clear -= 8
+    if k["reload"]:
+        clear -= 8
+    if k["channeling"]:
+        clear -= 18
+
+    boss = damage * 0.72 + 18
+    if k["sustained"]:
+        boss += 8
+    if k["duration"]:
+        boss += 5
+    if f["hit_frequency_ms"] and f["hit_frequency_ms"] <= 350:
+        boss += 10
+    if f["max_projectiles"] >= 5:
+        boss += 5
+    if skill["cooldown_sec"] >= 4:
+        boss -= 8
+    if k["conditional"]:
+        boss -= 6
+
+    defense = 42
+    cc_hits = sum(1 for name in ["freeze", "chill", "blind", "pin", "slow", "stun", "hinder", "knockback"] if k[name])
+    defense += min(28, cc_hits * 7)
+    if k["projectile"] or k["spell"]:
+        defense += 7
+    if k["melee"]:
+        defense -= 5
+    if f["can_move"] or k["movement"]:
+        defense += 8
+    if skill["mana_cost"] > 500:
+        defense -= 5
+
+    mobility = 38
+    if f["can_move"] or k["movement"]:
+        mobility += 24
+    if k["projectile"] or k["spell"]:
+        mobility += 6
+    if k["channeling"]:
+        mobility -= 22
+    if k["melee"] and not k["movement"]:
+        mobility -= 4
+
+    economy = 82
+    if skill["mana_cost"] > 500:
+        economy -= 20
+    elif skill["mana_cost"] > 250:
+        economy -= 10
+    if skill["has_exotic_cost"]:
+        economy -= 14
+    if k["conditional"]:
+        economy -= 10
+    if k["reload"]:
+        economy -= 7
+    if k["channeling"]:
+        economy -= 8
+    if skill["crafting_level"] > 10:
+        economy -= 8
+    if skill["crafting_level"] <= 3:
+        economy += 5
+    if skill["cooldown_sec"] >= 4:
+        economy -= 8
+
+    return {
+        "damage": round(clamp(damage), 1),
+        "clear": round(clamp(clear), 1),
+        "boss": round(clamp(boss), 1),
+        "defense": round(clamp(defense), 1),
+        "mobility": round(clamp(mobility), 1),
+        "economy": round(clamp(economy), 1),
+    }
+
+
+def weighted_build_score(components: dict) -> float:
+    score = (
+        components["clear"] * 0.32
+        + components["damage"] * 0.14
+        + components["boss"] * 0.16
+        + components["defense"] * 0.18
+        + components["mobility"] * 0.13
+        + components["economy"] * 0.07
+    )
+    return round(clamp(score), 2)
+
+
+def build_reason_text(skill: dict, components: dict, ascendancy: str) -> list[str]:
+    f = skill["features"]
+    k = f["keywords"]
+    reasons = []
+    if components["clear"] >= 80:
+        reasons.append("excellent clear profile")
+    elif components["clear"] >= 68:
+        reasons.append("good map clear")
+    if k["area"] and k["projectile"]:
+        reasons.append("area + projectile scaling")
+    elif k["area"]:
+        reasons.append("large AoE scaling")
+    elif k["projectile"]:
+        reasons.append("projectile scaling")
+    if k["chain"]:
+        reasons.append("chain behavior for dense packs")
+    if k["freeze"] or k["blind"] or k["pin"]:
+        reasons.append("built-in crowd control")
+    if components["boss"] >= 80:
+        reasons.append("strong boss damage")
+    if components["mobility"] >= 75:
+        reasons.append("fast farming movement")
+    if ascendancy in ASCENDANCY_PROFILES:
+        reasons.append(f"{ascendancy} synergy")
+    return reasons[:4]
+
+
+def build_cautions(skill: dict) -> list[str]:
+    k = skill["features"]["keywords"]
+    cautions = []
+    if k["conditional"]:
+        cautions.append("conditional setup required")
+    if k["reload"]:
+        cautions.append("reload/ammunition rhythm")
+    if k["channeling"]:
+        cautions.append("channeling can reduce safety")
+    if skill["mana_cost"] > 500:
+        cautions.append("high mana sustain requirement")
+    elif skill["mana_cost"] > 250:
+        cautions.append("moderate mana sustain requirement")
+    if skill["cooldown_sec"] >= 4:
+        cautions.append("cooldown limits primary-skill use")
+    if not cautions:
+        cautions.append("no major data-model caution")
+    return cautions[:3]
+
+
+def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill: dict, max_gear_score: float) -> dict:
+    components = compute_skill_components(skill, max_gear_score)
+    bonus = ascendancy_bonus(ascendancy, skill)
+    for key in ["clear", "boss", "defense", "mobility", "economy"]:
+        components[key] = round(clamp(components[key] + bonus[key]), 1)
+    components["ascendancy_synergy"] = round(bonus["synergy"], 1)
+    build_score = weighted_build_score(components)
+
+    return {
+        "class": cls_name,
+        "ascendancy": ascendancy,
+        "archetype": f"{skill['name']} {ascendancy}",
+        "primary_skill": skill["name"],
+        "primary_skill_id": skill["id"],
+        "secondary_skills": [],
+        "style": "generated candidate",
+        "curated": False,
+        "source_type": "data_discovered",
+        "source_rank": None,
+        "evidence_basis": "Generated from RePoE skill stats, gem tags, class legality, and ascendancy heuristics.",
+        "build_score": build_score,
+        "farming_efficiency": round(clamp(components["clear"] * 0.55 + components["mobility"] * 0.25 + components["economy"] * 0.20), 1),
+        "components": components,
+        "crafting_types": sorted(skill_crafting_set(skill)),
+        "tags": sorted(skill_tag_set(skill)),
+        "reasons": build_reason_text(skill, components, ascendancy),
+        "cautions": build_cautions(skill),
+    }
+
+
+SYNERGY_TAGS = {
+    "area", "duration", "sustained", "repeatable", "projectile", "chain",
+    "chaining", "plant", "storm", "lightning", "cold", "fire", "physical",
+    "chaos", "poison", "minion", "spell", "attack", "melee", "ammunition",
+    "detonator", "freeze", "chill", "shock", "ignite", "pin", "slow",
+}
+
+GENERIC_SYNERGY_TAGS = {"area", "duration", "sustained", "repeatable", "spell", "attack", "melee", "physical"}
+
+
+def synergy_signature(skill: dict) -> set[str]:
+    tags = {t.lower() for t in skill_tag_set(skill)}
+    tags.update(k for k, enabled in skill["features"]["keywords"].items() if enabled)
+    return tags
+
+
+def pair_synergy_score(primary: dict, secondary: dict, ascendancy: str) -> tuple[float, list[str]]:
+    p_tags = synergy_signature(primary)
+    s_tags = synergy_signature(secondary)
+    p_crafting = skill_crafting_set(primary)
+    s_crafting = skill_crafting_set(secondary)
+    common = (p_tags & s_tags) & SYNERGY_TAGS
+    core_common = common - GENERIC_SYNERGY_TAGS
+    generic_common = common & GENERIC_SYNERGY_TAGS
+    reasons = []
+    score = len(core_common) * 3.2 + len(generic_common) * 0.8
+
+    if p_crafting & s_crafting:
+        score += 6
+        reasons.append("shared gem family")
+    if core_common:
+        reasons.append("shared " + "/".join(sorted(core_common)[:3]) + " scaling")
+
+    union = p_tags | s_tags
+    if "plant" in union and ("storm" in union or "lightning" in union):
+        score += 12
+        reasons.append("plant + storm package")
+    if "plant" in p_tags and "plant" in s_tags:
+        score += 8
+        reasons.append("stacked plant duration")
+    if "projectile" in union and ("chain" in union or "chaining" in union):
+        score += 8
+        reasons.append("projectile chain clear")
+    if {"freeze", "chill"} & union and "area" in union:
+        score += 5
+        reasons.append("area control layer")
+    if "detonator" in union and ("fire" in union or "ignite" in union):
+        score += 5
+        reasons.append("detonation payoff")
+
+    profile = ASCENDANCY_PROFILES.get(ascendancy, {})
+    preferred = {t.lower() for t in profile.get("tags", set())}
+    ascendancy_hits = len(s_tags & preferred)
+    if ascendancy_hits:
+        score += min(8, ascendancy_hits * 2)
+        reasons.append(f"{ascendancy} secondary synergy")
+
+    return score, reasons
+
+
+def plant_storm_pattern_secondaries(primary: dict, eligible_skills: list[dict], ascendancy: str, max_gear_score: float):
+    p_tags = synergy_signature(primary)
+    p_crafting = skill_crafting_set(primary)
+    if "plant" not in p_tags or "Primal" not in p_crafting:
+        return None
+
+    plant_options = []
+    storm_options = []
+    for secondary in eligible_skills:
+        if secondary["id"] == primary["id"]:
+            continue
+        s_tags = synergy_signature(secondary)
+        s_crafting = skill_crafting_set(secondary)
+        if "Primal" not in s_crafting:
+            continue
+        pair_score, pair_reasons = pair_synergy_score(primary, secondary, ascendancy)
+        components = compute_skill_components(secondary, max_gear_score)
+        utility = (
+            components["clear"] * 0.30
+            + components["boss"] * 0.28
+            + components["defense"] * 0.16
+            + components["mobility"] * 0.12
+            + components["economy"] * 0.14
+        )
+        option = (pair_score + utility * 0.10, pair_score, secondary, pair_reasons)
+        if "plant" in s_tags:
+            plant_options.append(option)
+        if "storm" in s_tags or "lightning" in s_tags or "shock" in s_tags:
+            storm_options.append(option)
+
+    plant_options.sort(key=lambda item: item[0], reverse=True)
+    storm_options.sort(key=lambda item: item[0], reverse=True)
+    if not plant_options or not storm_options:
+        return None
+
+    selected = []
+    for option in [storm_options[0], plant_options[0]]:
+        if option[2]["id"] not in {item[2]["id"] for item in selected}:
+            selected.append(option)
+    if len(selected) < 2:
+        return None
+    return {
+        "name": "plant_storm_primal",
+        "selected": selected,
+        "bonuses": {"damage": 10, "clear": 8, "boss": 12, "defense": 5, "mobility": 4, "economy": 6},
+        "style": "generated plant/storm package",
+        "evidence": "Automatically found a Primal plant primary with one Primal storm payoff and one Primal plant-duration support.",
+        "reasons": ["Primal plant/storm engine", "plant duration + storm payoff"],
+        "confidence_multiplier": 1.0,
+    }
+
+
+def generated_package_name(primary: dict, secondaries: list[dict], ascendancy: str) -> str:
+    tags = set()
+    for skill in [primary] + secondaries:
+        tags.update(synergy_signature(skill))
+
+    if "plant" in tags and ("storm" in tags or "lightning" in tags):
+        theme = "Plant Storm"
+    elif "projectile" in tags and ("chain" in tags or "chaining" in tags):
+        theme = "Projectile Chain"
+    elif "fire" in tags and ("ignite" in tags or "detonator" in tags):
+        theme = "Ignite Detonation"
+    elif "cold" in tags or "freeze" in tags or "chill" in tags:
+        theme = "Cold Control"
+    elif "area" in tags and "duration" in tags:
+        theme = "Area Duration"
+    else:
+        theme = "Synergy"
+    return f"{primary['name']} {theme} {ascendancy}"
+
+
+def score_synergy_package(
+    cls_name: str,
+    cls_info: dict,
+    ascendancy: str,
+    primary: dict,
+    eligible_skills: list[dict],
+    max_gear_score: float,
+):
+    scored_secondaries = []
+    pattern = plant_storm_pattern_secondaries(primary, eligible_skills, ascendancy, max_gear_score)
+    for secondary in eligible_skills:
+        if secondary["id"] == primary["id"]:
+            continue
+        if secondary["mana_cost"] > 700 or secondary["cooldown_sec"] >= 8:
+            continue
+        pair_score, pair_reasons = pair_synergy_score(primary, secondary, ascendancy)
+        if pair_score < 14:
+            continue
+        secondary_components = compute_skill_components(secondary, max_gear_score)
+        utility = (
+            secondary_components["clear"] * 0.34
+            + secondary_components["boss"] * 0.25
+            + secondary_components["defense"] * 0.18
+            + secondary_components["mobility"] * 0.13
+            + secondary_components["economy"] * 0.10
+        )
+        scored_secondaries.append((pair_score + utility * 0.10, pair_score, secondary, pair_reasons))
+
+    scored_secondaries.sort(key=lambda item: item[0], reverse=True)
+    selected = pattern["selected"] if pattern else scored_secondaries[:2]
+    if not selected:
+        return None
+
+    candidate = score_build_candidate(cls_name, cls_info, ascendancy, primary, max_gear_score)
+    secondary_skills = [item[2] for item in selected]
+    secondary_components = [compute_skill_components(skill, max_gear_score) for skill in secondary_skills]
+    candidate["components"] = merge_secondary_components(candidate["components"], secondary_components)
+
+    total_pair_score = sum(item[1] for item in selected)
+    package_bonus = {
+        "clear": min(8, total_pair_score / 8),
+        "boss": min(8, total_pair_score / 7),
+        "defense": min(5, total_pair_score / 15),
+        "mobility": min(4, total_pair_score / 18),
+    }
+    if pattern:
+        for key, value in pattern["bonuses"].items():
+            package_bonus[key] = package_bonus.get(key, 0) + value
+    candidate["components"] = apply_component_bonus(candidate["components"], package_bonus)
+    uncapped_score = weighted_build_score(candidate["components"])
+    # Multi-skill packages are hypotheses until validated by a real guide or
+    # play data. Keep the raw synergy signal, but discount the final rank.
+    candidate["uncertainty_adjusted_from"] = uncapped_score
+    candidate["build_score"] = round(clamp(uncapped_score * (pattern or {}).get("confidence_multiplier", 0.92)), 2)
+    candidate["farming_efficiency"] = round(clamp(
+        candidate["components"]["clear"] * 0.55
+        + candidate["components"]["mobility"] * 0.25
+        + candidate["components"]["economy"] * 0.20
+    ), 1)
+    candidate["archetype"] = generated_package_name(primary, secondary_skills, ascendancy)
+    candidate["secondary_skills"] = [skill["name"] for skill in secondary_skills]
+    candidate["style"] = pattern["style"] if pattern else "generated multi-skill package"
+    candidate["source_type"] = "data_discovered"
+    candidate["evidence_basis"] = (
+        pattern["evidence"]
+        if pattern
+        else "Automatically assembled from raw skill stats, shared tags, class legality, and ascendancy synergy."
+    )
+    candidate["synergy_score"] = round(total_pair_score, 1)
+    if pattern:
+        candidate["detected_pattern"] = pattern["name"]
+
+    synergy_reasons = []
+    for _, _, _, reasons in selected:
+        for reason in reasons:
+            if reason not in synergy_reasons:
+                synergy_reasons.append(reason)
+    if pattern:
+        synergy_reasons = pattern["reasons"] + synergy_reasons
+    candidate["reasons"] = (build_reason_text(primary, candidate["components"], ascendancy) + synergy_reasons)[:6]
+    return candidate
+
+
+def apply_component_bonus(components: dict, bonuses: dict) -> dict:
+    result = dict(components)
+    for key, value in bonuses.items():
+        if key in result:
+            result[key] = round(clamp(result[key] + value), 1)
+    return result
+
+
+def merge_secondary_components(primary_components: dict, secondary_components: list[dict]) -> dict:
+    merged = dict(primary_components)
+    for secondary in secondary_components:
+        for key in ["damage", "clear", "boss", "defense", "mobility", "economy"]:
+            merged[key] = round(clamp(max(merged[key], merged[key] * 0.82 + secondary[key] * 0.28)), 1)
+    return merged
+
+
+def score_curated_archetype(archetype: dict, skill_by_id: dict, max_gear_score: float):
+    primary = skill_by_id.get(archetype["primary_skill_id"])
+    if not primary:
+        return None
+    cls_name = archetype["class"]
+    cls_info = CLASS_MAP[cls_name]
+    ascendancy = archetype["ascendancy"]
+    candidate = score_build_candidate(cls_name, cls_info, ascendancy, primary, max_gear_score)
+
+    secondaries = [skill_by_id[sid] for sid in archetype.get("secondary_skill_ids", []) if sid in skill_by_id]
+    secondary_components = [compute_skill_components(skill, max_gear_score) for skill in secondaries]
+    candidate["components"] = merge_secondary_components(candidate["components"], secondary_components)
+    candidate["components"] = apply_component_bonus(candidate["components"], archetype.get("bonuses", {}))
+    candidate["build_score"] = weighted_build_score(candidate["components"])
+    candidate["farming_efficiency"] = round(clamp(
+        candidate["components"]["clear"] * 0.55
+        + candidate["components"]["mobility"] * 0.25
+        + candidate["components"]["economy"] * 0.20
+    ), 1)
+    candidate["archetype"] = archetype["name"]
+    candidate["style"] = archetype["style"]
+    candidate["curated"] = True
+    candidate["source_type"] = "community_seeded"
+    candidate["source_rank"] = None
+    candidate["evidence_basis"] = (
+        "Seeded from a community build guide, then scored against the same raw RePoE-derived metrics."
+    )
+    candidate["source_label"] = archetype.get("source_label")
+    candidate["source_url"] = archetype.get("source_url")
+    candidate["community_claim"] = archetype.get("community_claim")
+    candidate["model_gap"] = archetype.get("model_gap")
+    candidate["secondary_skills"] = [s["name"] for s in secondaries]
+    candidate["reasons"] = build_reason_text(primary, candidate["components"], ascendancy)
+    candidate["cautions"] = build_cautions(primary)
+    return candidate
+
+
+def evaluate_builds(skills: list[dict]) -> list[dict]:
+    max_gear_score = max((s["gear_adjusted_score"] for s in skills), default=1.0)
+    candidates = []
+    skill_by_id = {s["id"]: s for s in skills}
+
+    for cls_name, cls_info in CLASS_MAP.items():
+        eligible_skills = [
+            skill for skill in skills
+            if is_primary_build_skill(skill) and is_legal_for_class(skill, cls_info)
+        ]
+        for ascendancy in cls_info["ascendancies"]:
+            for skill in eligible_skills:
+                candidates.append(score_build_candidate(cls_name, cls_info, ascendancy, skill, max_gear_score))
+                synergy_candidate = score_synergy_package(
+                    cls_name,
+                    cls_info,
+                    ascendancy,
+                    skill,
+                    eligible_skills,
+                    max_gear_score,
+                )
+                if synergy_candidate:
+                    candidates.append(synergy_candidate)
+
+    curated = [
+        c for c in (
+            score_curated_archetype(archetype, skill_by_id, max_gear_score)
+            for archetype in CURATED_ARCHETYPES
+        )
+        if c
+    ]
+    candidates.extend(curated)
+
+    # Keep the strongest instance of each exact class/ascendancy/archetype tuple.
+    unique = {}
+    for candidate in candidates:
+        key = (candidate["class"], candidate["ascendancy"], candidate["archetype"])
+        if key not in unique or candidate["build_score"] > unique[key]["build_score"]:
+            unique[key] = candidate
+
+    ranked = sorted(unique.values(), key=lambda c: c["build_score"], reverse=True)
+    for i, candidate in enumerate(ranked, 1):
+        candidate["rank"] = i
+
+    for source_type in ["data_discovered", "community_seeded"]:
+        filtered = [c for c in ranked if c.get("source_type") == source_type]
+        for i, candidate in enumerate(filtered, 1):
+            candidate["source_rank"] = i
+
+    generated_index = {}
+    for candidate in ranked:
+        if candidate.get("source_type") != "data_discovered":
+            continue
+        key = (candidate["class"], candidate["ascendancy"], candidate["primary_skill_id"])
+        if key not in generated_index:
+            generated_index[key] = candidate
+
+    for candidate in ranked:
+        if candidate.get("source_type") != "community_seeded":
+            continue
+        raw_match = generated_index.get((candidate["class"], candidate["ascendancy"], candidate["primary_skill_id"]))
+        if raw_match:
+            candidate["raw_counterpart"] = {
+                "archetype": raw_match["archetype"],
+                "overall_rank": raw_match["rank"],
+                "data_rank": raw_match["source_rank"],
+                "build_score": raw_match["build_score"],
+            }
+
+    return ranked
+
+
+def best_build_by_class(build_rankings: list[dict]) -> list[dict]:
+    best = {}
+    for build in build_rankings:
+        if build["class"] not in best:
+            best[build["class"]] = {
+                "rank": 0,
+                "class": build["class"],
+                "ascendancies": CLASS_MAP[build["class"]]["ascendancies"],
+                "primary_weapon": CLASS_MAP[build["class"]]["primary_weapon"],
+                "best_skill": build["primary_skill"],
+                "best_ascendancy": build["ascendancy"],
+                "best_archetype": build["archetype"],
+                "league_starter_score": build["build_score"],
+                "damage_score": build["components"]["damage"],
+                "gear_adjusted_score": build["farming_efficiency"],
+                "top_5_skills": [],
+            }
+
+    for cls_name, cls in best.items():
+        cls_builds = [b for b in build_rankings if b["class"] == cls_name][:5]
+        cls["top_5_skills"] = [
+            {
+                "name": b["archetype"],
+                "score": b["build_score"],
+                "type": "build",
+            }
+            for b in cls_builds
+        ]
+
+    ranked = sorted(best.values(), key=lambda c: c["league_starter_score"], reverse=True)
+    for i, cls in enumerate(ranked, 1):
+        cls["rank"] = i
+    return ranked
 
 
 # ── Analysis ──────────────────────────────────────────────────────────────────
@@ -262,6 +1325,7 @@ def analyze(data: dict) -> dict:
     print("\n[2/2] Analyzing skills...")
 
     all_skills: list[dict] = []
+    gem_index = build_gem_index(data.get("skill_gems", {}))
 
     for pool_key, pool_label in [
         ("skills_dex", "dex"),
@@ -270,33 +1334,46 @@ def analyze(data: dict) -> dict:
     ]:
         pool = data[pool_key]
         for name, skill in pool.items():
-            if not is_damage_skill(name, skill):
+            gem_meta = gem_index.get(name)
+            if not is_damage_skill(name, skill, gem_meta):
                 continue
-            scored = score_skill(name, skill)
+            scored = score_skill(name, skill, gem_meta)
             if scored is None:
                 continue
-            # Clean up internal Player suffix
-            display_name = skill.get("baseTypeName") or name.replace("Player", "").replace("_", " ")
+            features = collect_features(skill, gem_meta)
+            # Prefer real gem display names over internal skill ids.
+            display_name = (
+                (gem_meta or {}).get("display_name")
+                or skill.get("baseTypeName")
+                or name.replace("Player", "").replace("_", " ")
+            )
             all_skills.append({
                 "id": name,
                 "name": display_name,
                 "pool": pool_label,
+                "gem_id": (gem_meta or {}).get("gem_id"),
+                "crafting_types": features["crafting_types"],
+                "tags": features["tags"],
+                "features": features,
                 **scored,
             })
 
     # ── Global skill ranking ──────────────────────────────────────────────
     ranked_skills = sorted(all_skills, key=lambda s: s["league_starter_score"], reverse=True)
 
-    # ── Per-class best skill ──────────────────────────────────────────────
-    class_rankings = []
+    # ── Per-class raw skill ranking (kept for debugging the model) ─────────
+    raw_class_rankings = []
     for cls_name, cls_info in CLASS_MAP.items():
         eligible_pools = cls_info["skill_types"]
-        cls_skills = [s for s in ranked_skills if s["pool"] in eligible_pools]
+        cls_skills = [
+            s for s in ranked_skills
+            if s["pool"] in eligible_pools and is_legal_for_class(s, cls_info)
+        ]
         if not cls_skills:
             continue
         best = cls_skills[0]
         top5 = cls_skills[:5]
-        class_rankings.append({
+        raw_class_rankings.append({
             "class": cls_name,
             "ascendancies": cls_info["ascendancies"],
             "primary_weapon": cls_info["primary_weapon"],
@@ -311,11 +1388,14 @@ def analyze(data: dict) -> dict:
             ],
         })
 
-    class_rankings.sort(key=lambda c: c["league_starter_score"], reverse=True)
+    raw_class_rankings.sort(key=lambda c: c["league_starter_score"], reverse=True)
 
     # Add rank numbers
-    for i, cls in enumerate(class_rankings, 1):
+    for i, cls in enumerate(raw_class_rankings, 1):
         cls["rank"] = i
+
+    build_rankings = evaluate_builds(all_skills)
+    class_rankings = best_build_by_class(build_rankings)
 
     return {
         "meta": {
@@ -329,8 +1409,15 @@ def analyze(data: dict) -> dict:
                 "Final: raw × gearPenalty × accessScore"
             ),
             "total_skills_analyzed": len(all_skills),
+            "total_builds_evaluated": len(build_rankings),
+            "data_discovered_builds": len([b for b in build_rankings if b.get("source_type") == "data_discovered"]),
+            "community_seeded_builds": len([b for b in build_rankings if b.get("source_type") == "community_seeded"]),
         },
         "class_rankings": class_rankings,
+        "raw_class_rankings": raw_class_rankings,
+        "build_rankings": build_rankings[:100],
+        "data_discovered_builds": [b for b in build_rankings if b.get("source_type") == "data_discovered"][:100],
+        "community_builds": [b for b in build_rankings if b.get("curated")],
         "top_50_skills": ranked_skills[:50],
     }
 
@@ -357,10 +1444,10 @@ def main():
     print(f"\n✓ Results written to: {OUTPUT_FILE}")
     print(f"  Skills analyzed : {result['meta']['total_skills_analyzed']}")
     print(f"\n{'─'*55}")
-    print(f"  {'Rank':<5} {'Class':<14} {'Best Skill':<28} {'Score'}")
+    print(f"  {'Rank':<5} {'Class':<14} {'Best Build':<34} {'Score'}")
     print(f"{'─'*55}")
     for cls in result["class_rankings"]:
-        print(f"  #{cls['rank']:<4} {cls['class']:<14} {cls['best_skill']:<28} {cls['league_starter_score']:.3f}")
+        print(f"  #{cls['rank']:<4} {cls['class']:<14} {cls['best_archetype']:<34} {cls['league_starter_score']:.3f}")
     print(f"{'─'*55}")
     print("\nFull breakdown saved to poe2_rankings.json")
 
