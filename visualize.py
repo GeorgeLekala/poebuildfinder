@@ -382,13 +382,9 @@ html = f"""<!DOCTYPE html>
 </div>
 
 <!-- Build Rankings -->
-<h2 style="margin-bottom:14px">Build Rankings &mdash; Overall Evaluator</h2>
-<p class="section-note">Overall rankings mix raw-data discoveries with community-seeded builds. The badge on each card shows whether the model discovered the archetype from RePoE data alone or evaluated a build found online.</p>
+<h2 style="margin-bottom:14px">Raw Data Build Rankings</h2>
+<p class="section-note">These rankings are generated from skill stats, gem tags, class legality, and ascendancy heuristics only. Online builds are shown separately as an audit, not as ranking input.</p>
 <div class="build-grid" id="buildGrid"></div>
-
-<h2 style="margin-bottom:14px">Raw Data Discoveries</h2>
-<p class="section-note">These are generated from skill stats, gem tags, class legality, and ascendancy heuristics only. No online build name or package is seeded here.</p>
-<div class="build-grid" id="dataBuildGrid"></div>
 
 <h2 style="margin-bottom:14px">Community Builds Explained</h2>
 <p class="section-note">These start from online build guides, then the evaluator rationalizes why they are strong or weak using the same raw metrics.</p>
@@ -425,8 +421,9 @@ html = f"""<!DOCTYPE html>
 <script>
 const DATA = {json_blob};
 const classes = DATA.class_rankings;
-const builds = DATA.build_rankings || [];
-const dataBuilds = DATA.data_discovered_builds || builds.filter(b => b.source_type === 'data_discovered');
+const mixedBuilds = DATA.build_rankings || [];
+const dataBuilds = DATA.data_discovered_builds || mixedBuilds.filter(b => b.source_type === 'data_discovered');
+const builds = dataBuilds.length ? dataBuilds : mixedBuilds;
 const communityBuilds = DATA.community_builds || builds.filter(b => b.source_type === 'community_seeded');
 const skills  = DATA.top_50_skills;
 
@@ -444,7 +441,11 @@ function renderBuildCards(targetId, list, limit) {{
     card.className = 'build-card';
     const c = b.components;
     const source = b.source_url ? `<a href="${{b.source_url}}" style="color:var(--gold);text-decoration:none" target="_blank">${{b.source_label || 'Community source'}}</a>` : '';
-    const raw = b.raw_counterpart ? `<div style="margin-top:7px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Closest raw model:</strong> #${{b.raw_counterpart.overall_rank}} overall / #${{b.raw_counterpart.data_rank}} data-only - ${{b.raw_counterpart.archetype}} (${{b.raw_counterpart.build_score.toFixed(1)}})</div>` : '';
+    const rawMatch = b.raw_counterpart;
+    const rawQuality = rawMatch
+      ? (rawMatch.exact_class_ascendancy_package ? 'exact class+skill package' : rawMatch.contains_target_package ? 'contains guide package' : `overlap ${{rawMatch.skill_overlap}}/${{rawMatch.target_skill_count}}`)
+      : '';
+    const raw = rawMatch ? `<div style="margin-top:7px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Closest raw model:</strong> #${{rawMatch.overall_rank}} overall / #${{rawMatch.data_rank}} data-only - ${{rawMatch.archetype}} (${{rawMatch.build_score.toFixed(1)}}) &nbsp;&middot;&nbsp; ${{rawQuality}}</div>` : '';
     const metrics = [
       ['Clear', c.clear],
       ['Boss', c.boss],
@@ -474,7 +475,6 @@ function renderBuildCards(targetId, list, limit) {{
 }}
 
 renderBuildCards('buildGrid', builds, 12);
-renderBuildCards('dataBuildGrid', dataBuilds, 8);
 renderBuildCards('communityBuildGrid', communityBuilds, 8);
 
 function poolClass(cls) {{

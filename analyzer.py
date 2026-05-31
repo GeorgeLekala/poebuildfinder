@@ -503,7 +503,12 @@ def collect_features(skill: dict, gem_meta: dict = None) -> dict:
     keywords = {
         "freeze": "freeze" in desc or "cold" in lowered_tags,
         "chill": "chill" in desc,
-        "shock": "shock" in desc or "lightning" in lowered_tags,
+        "shock": (
+            "lightning" in lowered_tags
+            or "shocked" in desc
+            or "shocking" in desc
+            or " shock " in f" {desc} "
+        ),
         "ignite": "ignite" in desc or "fire" in lowered_tags,
         "blind": "blind" in desc,
         "pin": "pin" in desc,
@@ -515,6 +520,16 @@ def collect_features(skill: dict, gem_meta: dict = None) -> dict:
             "requires", "consumes", "glory", "charges", "detonator",
             "corpse", "combo", "infusion", "cull threshold",
         ]) or "conditional" in lowered_tags,
+        "payoff": "payoff" in lowered_tags or "consume" in desc or "consumes" in desc,
+        "detonator": "detonator" in lowered_tags or "detonator" in desc,
+        "combo": "combo" in desc,
+        "bell": "bell" in desc,
+        "mana_scaling": "maximum mana" in desc and ("extra" in desc or "additional" in desc),
+        "whirlwind": "whirlwind" in desc,
+        "twister": "twister" in desc,
+        "wind": "wind" in lowered_tags or "wind" in desc,
+        "consume_freeze": "consume freeze" in desc or ("consume" in desc and ("freeze" in desc or "frozen" in desc)),
+        "infusion": "infusion" in desc,
         "reload": "reload" in desc or "ammunition" in lowered_tags,
         "channeling": "channelling" in lowered_tags or "channel" in desc,
         "duration": "duration" in lowered_tags or duration_ms > 0,
@@ -574,6 +589,32 @@ def is_damage_skill(name: str, skill: dict, gem_meta: dict = None) -> bool:
     return has_damage and not only_utility
 
 
+def is_synergy_support_skill(name: str, skill: dict, gem_meta: dict = None) -> bool:
+    """Keep active non-damage gems that can materially change a build package."""
+    if skill.get("hidden", False) and not gem_meta:
+        return False
+    if not gem_meta:
+        return False
+    name_lower = name.lower()
+    if any(kw in name_lower for kw in SKIP_KEYWORDS):
+        return False
+    levels = skill.get("levels", [])
+    if not levels:
+        return False
+    cast_time = skill.get("castTime", 1.0) or 0
+    if cast_time == 0:
+        return False
+
+    tags = {t.lower() for t in (gem_meta or {}).get("tags") or []}
+    desc = (skill.get("description") or "").lower()
+    support_tags = {"buff", "persistent", "duration", "sustained", "conditional", "payoff", "area"}
+    support_text = [
+        "extra", "additional", "maximum mana", "combo", "bell", "consume",
+        "infusion", "remnant", "while active", "deal extra", "damage",
+    ]
+    return bool(tags & support_tags) and any(text in desc for text in support_text)
+
+
 def score_skill(name: str, skill: dict, gem_meta: dict = None):
     """
     Compute a damage score from raw game data.
@@ -595,6 +636,11 @@ def score_skill(name: str, skill: dict, gem_meta: dict = None):
     base_mult = last.get("baseMultiplier", 0.0)
     crit_chance = last.get("critChance", 5.0)
     atk_speed_mod = last.get("attackSpeedMultiplier", 0)
+    has_direct_damage = (
+        last.get("baseMultiplier", 0) > 0
+        or last.get("critChance", 0) > 0
+    )
+    utility_support = is_synergy_support_skill(name, skill, gem_meta) and not has_direct_damage
 
     mana_cost = 0
     cost = last.get("cost", {})
@@ -612,7 +658,17 @@ def score_skill(name: str, skill: dict, gem_meta: dict = None):
     # Cap cast_time floor to 0.5s — channeling tick intervals are not real cast times
     cast_time = max(cast_time, 0.5)
 
-    if base_mult > 0:
+    if utility_support:
+        desc = (skill.get("description") or "").lower()
+        raw_score = 1.0
+        if "maximum mana" in desc or "extra" in desc or "additional" in desc:
+            raw_score += 1.2
+        if "combo" in desc or "bell" in desc:
+            raw_score += 1.0
+        if "consume" in desc or "infusion" in desc or "remnant" in desc:
+            raw_score += 0.6
+        skill_type_label = "utility"
+    elif base_mult > 0:
         # Attack skill — weapon-scaling
         # Cap attackSpeedMultiplier to ±100% to prevent flight/movement boosts distorting score
         capped_speed = max(min(atk_speed_mod, 100), -80)
@@ -723,6 +779,8 @@ def is_legal_for_class(skill: dict, cls_info: dict) -> bool:
 
 
 def is_primary_build_skill(skill: dict) -> bool:
+    if skill.get("skill_type") == "utility":
+        return False
     tags = {t.lower() for t in skill.get("tags", [])}
     if skill["id"].endswith("BuffPlayer"):
         return False
@@ -731,6 +789,36 @@ def is_primary_build_skill(skill: dict) -> bool:
     if "buff" in tags and ("persistent" in tags or skill["base_multiplier"] == 0):
         return False
     return True
+
+
+def is_secondary_build_skill(skill: dict) -> bool:
+    tags = {t.lower() for t in skill.get("tags", [])}
+    if tags & {"aura", "herald"}:
+        return False
+    if skill["cooldown_sec"] >= 12:
+        return False
+    return True
+
+
+def is_usable_secondary_for_class(skill: dict, cls_info: dict) -> bool:
+    if is_legal_for_class(skill, cls_info):
+        return True
+
+    tags = {t.lower() for t in skill_tag_set(skill)}
+    crafting = skill_crafting_set(skill)
+    weapon_types = set(skill.get("features", {}).get("weapon_types", []))
+    allowed = set(cls_info.get("allowed_crafting_types", []))
+    pool_ok = skill["pool"] in set(cls_info.get("skill_types", []))
+
+    if weapon_types and not (crafting & allowed):
+        return False
+
+    # Spell utility/off-family spell tech can be splashed by caster-adjacent
+    # classes, but weapon skills remain tied to the weapon family.
+    if "spell" in tags and (pool_ok or crafting <= GENERIC_CRAFTING_TYPES):
+        return True
+
+    return False
 
 
 def ascendancy_bonus(ascendancy: str, skill: dict) -> dict:
@@ -929,6 +1017,7 @@ def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill:
         "primary_skill": skill["name"],
         "primary_skill_id": skill["id"],
         "secondary_skills": [],
+        "secondary_skill_ids": [],
         "style": "generated candidate",
         "curated": False,
         "source_type": "data_discovered",
@@ -949,15 +1038,29 @@ SYNERGY_TAGS = {
     "chaining", "plant", "storm", "lightning", "cold", "fire", "physical",
     "chaos", "poison", "minion", "spell", "attack", "melee", "ammunition",
     "detonator", "freeze", "chill", "shock", "ignite", "pin", "slow",
+    "payoff", "combo", "bell", "mana_scaling", "whirlwind", "twister",
+    "wind", "consume_freeze", "infusion", "orb", "remnant",
 }
 
 GENERIC_SYNERGY_TAGS = {"area", "duration", "sustained", "repeatable", "spell", "attack", "melee", "physical"}
+FAMILY_CRAFTING_TYPES = {
+    "Bow", "Crossbow", "Spear", "Quarterstaff", "Staff", "Mace", "Axe",
+    "Elemental", "Occult", "Primal",
+}
 
 
 def synergy_signature(skill: dict) -> set[str]:
     tags = {t.lower() for t in skill_tag_set(skill)}
     tags.update(k for k, enabled in skill["features"]["keywords"].items() if enabled)
     return tags
+
+
+def shared_family(primary: dict, secondary: dict) -> bool:
+    return bool(skill_crafting_set(primary) & skill_crafting_set(secondary) & FAMILY_CRAFTING_TYPES)
+
+
+def has_any(tags: set[str], names: set[str]) -> bool:
+    return bool(tags & names)
 
 
 def pair_synergy_score(primary: dict, secondary: dict, ascendancy: str) -> tuple[float, list[str]]:
@@ -971,28 +1074,55 @@ def pair_synergy_score(primary: dict, secondary: dict, ascendancy: str) -> tuple
     reasons = []
     score = len(core_common) * 3.2 + len(generic_common) * 0.8
 
-    if p_crafting & s_crafting:
-        score += 6
+    family_match = shared_family(primary, secondary)
+    if family_match:
+        score += 10
         reasons.append("shared gem family")
+    elif p_crafting and s_crafting:
+        score -= 4
+
     if core_common:
         reasons.append("shared " + "/".join(sorted(core_common)[:3]) + " scaling")
 
-    union = p_tags | s_tags
-    if "plant" in union and ("storm" in union or "lightning" in union):
-        score += 12
-        reasons.append("plant + storm package")
+    if ("plant" in p_tags and has_any(s_tags, {"storm", "lightning", "shock"})) or (
+        "plant" in s_tags and has_any(p_tags, {"storm", "lightning", "shock"})
+    ):
+        score += 14 if family_match or "storm" in p_tags or "storm" in s_tags else 6
+        reasons.append("plant/storm interaction")
     if "plant" in p_tags and "plant" in s_tags:
-        score += 8
+        score += 10
         reasons.append("stacked plant duration")
-    if "projectile" in union and ("chain" in union or "chaining" in union):
+    if has_any(p_tags, {"projectile"}) and has_any(s_tags, {"chain", "chaining"}):
         score += 8
         reasons.append("projectile chain clear")
-    if {"freeze", "chill"} & union and "area" in union:
+    elif has_any(s_tags, {"projectile"}) and has_any(p_tags, {"chain", "chaining"}):
+        score += 8
+        reasons.append("projectile chain clear")
+    if has_any(p_tags | s_tags, {"freeze", "chill", "cold"}) and has_any(p_tags | s_tags, {"consume_freeze", "payoff"}):
+        score += 9
+        reasons.append("freeze payoff")
+    if has_any(p_tags | s_tags, {"freeze", "chill"}) and "area" in (p_tags | s_tags):
         score += 5
         reasons.append("area control layer")
-    if "detonator" in union and ("fire" in union or "ignite" in union):
+    if "detonator" in (p_tags | s_tags) and has_any(p_tags | s_tags, {"fire", "ignite", "ammunition"}):
         score += 5
         reasons.append("detonation payoff")
+    if has_any(p_tags | s_tags, {"twister", "whirlwind", "wind"}) and "wind" in p_tags and "wind" in s_tags:
+        score += 11
+        reasons.append("wind/twister engine")
+    if ("bell" in p_tags and has_any(s_tags, {"melee", "strike", "combo"})) or (
+        "bell" in s_tags and has_any(p_tags, {"melee", "strike", "combo"})
+    ):
+        score += 12
+        reasons.append("combo bell payoff")
+    if ("mana_scaling" in p_tags and has_any(s_tags, {"spell", "lightning"})) or (
+        "mana_scaling" in s_tags and has_any(p_tags, {"spell", "lightning"})
+    ):
+        score += 12
+        reasons.append("mana-scaling spell engine")
+    if "ammunition" in p_tags and "ammunition" in s_tags and has_any(p_tags | s_tags, {"lightning", "detonator"}):
+        score += 8
+        reasons.append("crossbow ammunition engine")
 
     profile = ASCENDANCY_PROFILES.get(ascendancy, {})
     preferred = {t.lower() for t in profile.get("tags", set())}
@@ -1004,56 +1134,127 @@ def pair_synergy_score(primary: dict, secondary: dict, ascendancy: str) -> tuple
     return score, reasons
 
 
-def plant_storm_pattern_secondaries(primary: dict, eligible_skills: list[dict], ascendancy: str, max_gear_score: float):
-    p_tags = synergy_signature(primary)
-    p_crafting = skill_crafting_set(primary)
-    if "plant" not in p_tags or "Primal" not in p_crafting:
-        return None
+def mechanic_package_analysis(primary: dict, secondaries: list[dict]) -> dict:
+    all_skills = [primary] + secondaries
+    all_tags = set()
+    secondary_tags = set()
+    for skill in all_skills:
+        all_tags.update(synergy_signature(skill))
+    for skill in secondaries:
+        secondary_tags.update(synergy_signature(skill))
 
-    plant_options = []
-    storm_options = []
-    for secondary in eligible_skills:
-        if secondary["id"] == primary["id"]:
-            continue
-        s_tags = synergy_signature(secondary)
-        s_crafting = skill_crafting_set(secondary)
-        if "Primal" not in s_crafting:
-            continue
-        pair_score, pair_reasons = pair_synergy_score(primary, secondary, ascendancy)
-        components = compute_skill_components(secondary, max_gear_score)
-        utility = (
-            components["clear"] * 0.30
-            + components["boss"] * 0.28
-            + components["defense"] * 0.16
-            + components["mobility"] * 0.12
-            + components["economy"] * 0.14
-        )
-        option = (pair_score + utility * 0.10, pair_score, secondary, pair_reasons)
-        if "plant" in s_tags:
-            plant_options.append(option)
-        if "storm" in s_tags or "lightning" in s_tags or "shock" in s_tags:
-            storm_options.append(option)
-
-    plant_options.sort(key=lambda item: item[0], reverse=True)
-    storm_options.sort(key=lambda item: item[0], reverse=True)
-    if not plant_options or not storm_options:
-        return None
-
-    selected = []
-    for option in [storm_options[0], plant_options[0]]:
-        if option[2]["id"] not in {item[2]["id"] for item in selected}:
-            selected.append(option)
-    if len(selected) < 2:
-        return None
-    return {
-        "name": "plant_storm_primal",
-        "selected": selected,
-        "bonuses": {"damage": 10, "clear": 8, "boss": 12, "defense": 5, "mobility": 4, "economy": 6},
-        "style": "generated plant/storm package",
-        "evidence": "Automatically found a Primal plant primary with one Primal storm payoff and one Primal plant-duration support.",
-        "reasons": ["Primal plant/storm engine", "plant duration + storm payoff"],
-        "confidence_multiplier": 1.0,
+    family_matches = sum(1 for skill in secondaries if shared_family(primary, skill))
+    bonuses = {
+        "damage": family_matches * 1.5,
+        "clear": family_matches * 1.0,
+        "boss": family_matches * 1.5,
+        "defense": 0,
+        "mobility": 0,
+        "economy": family_matches * 2.0,
     }
+    patterns = []
+    reasons = []
+    confidence = 0.92 + min(0.06, family_matches * 0.02)
+
+    full_plant_storm = (
+        "plant" in synergy_signature(primary)
+        and any("plant" in synergy_signature(skill) for skill in secondaries)
+        and any(has_any(synergy_signature(skill), {"storm", "lightning", "shock"}) for skill in secondaries)
+    )
+    if "plant" in all_tags and has_any(all_tags, {"storm", "lightning", "shock"}):
+        plant_storm_strength = 1.0 if full_plant_storm else 0.45
+        bonuses.update({
+            "damage": bonuses["damage"] + 6 * plant_storm_strength,
+            "clear": bonuses["clear"] + 5 * plant_storm_strength,
+            "boss": bonuses["boss"] + 8 * plant_storm_strength,
+            "defense": bonuses["defense"] + 3 * plant_storm_strength,
+            "mobility": bonuses["mobility"] + 3 * plant_storm_strength,
+            "economy": bonuses["economy"] + 3 * plant_storm_strength,
+        })
+        patterns.append("plant_storm")
+        reasons.append("plant/storm engine" if full_plant_storm else "partial plant/storm overlap")
+
+    if has_any(all_tags, {"projectile"}) and has_any(all_tags, {"chain", "chaining"}):
+        bonuses["clear"] += 6
+        bonuses["mobility"] += 2
+        patterns.append("projectile_chain")
+        reasons.append("projectile chaining")
+
+    if has_any(all_tags, {"fire", "ignite"}) and "detonator" in all_tags:
+        bonuses["damage"] += 5
+        bonuses["boss"] += 6
+        patterns.append("ignite_detonation")
+        reasons.append("fire/detonation payoff")
+
+    if has_any(all_tags, {"cold", "freeze", "chill"}) and has_any(all_tags, {"payoff", "consume_freeze"}):
+        bonuses["damage"] += 4
+        bonuses["boss"] += 5
+        bonuses["defense"] += 4
+        patterns.append("freeze_payoff")
+        reasons.append("freeze payoff")
+
+    if has_any(all_tags, {"twister", "whirlwind"}) and "wind" in all_tags:
+        bonuses["clear"] += 6
+        bonuses["boss"] += 4
+        bonuses["defense"] += 4
+        bonuses["mobility"] += 6
+        patterns.append("wind_twister")
+        reasons.append("wind/twister engine")
+
+    if "bell" in all_tags and has_any(all_tags, {"combo", "melee", "strike"}):
+        bonuses["damage"] += 8
+        bonuses["boss"] += 9
+        bonuses["defense"] += 2
+        patterns.append("combo_bell")
+        reasons.append("combo bell payoff")
+
+    if "mana_scaling" in all_tags and has_any(all_tags, {"spell", "lightning"}):
+        bonuses["damage"] += 8
+        bonuses["boss"] += 6
+        bonuses["clear"] += 4
+        bonuses["economy"] -= 6
+        patterns.append("mana_spell")
+        reasons.append("mana-scaling spell engine")
+
+    if "ammunition" in all_tags and has_any(all_tags, {"lightning", "detonator"}):
+        bonuses["clear"] += 5
+        bonuses["boss"] += 4
+        patterns.append("crossbow_ammunition")
+        reasons.append("crossbow ammunition engine")
+
+    return {
+        "bonuses": bonuses,
+        "patterns": patterns,
+        "reasons": reasons,
+        "confidence_multiplier": round(min(1.0, confidence), 2),
+    }
+
+
+def package_pair_diversity(primary: dict, first: dict, second: dict) -> float:
+    p_tags = synergy_signature(primary)
+    a_tags = synergy_signature(first)
+    b_tags = synergy_signature(second)
+    score = 0.0
+    if shared_family(primary, first) and shared_family(primary, second):
+        score += 12
+    if "plant" in p_tags:
+        has_plant_secondary = "plant" in a_tags or "plant" in b_tags
+        has_storm_secondary = has_any(a_tags | b_tags, {"storm", "lightning", "shock"})
+        if has_plant_secondary and has_storm_secondary:
+            score += 28
+        elif has_storm_secondary:
+            score += 8
+        elif has_plant_secondary:
+            score += 4
+    if has_any(a_tags | b_tags | p_tags, {"projectile"}) and has_any(a_tags | b_tags | p_tags, {"chain", "chaining"}):
+        score += 6
+    if has_any(a_tags | b_tags | p_tags, {"twister", "whirlwind"}) and "wind" in (a_tags | b_tags | p_tags):
+        score += 8
+    if "bell" in (a_tags | b_tags) and has_any(p_tags, {"melee", "strike"}):
+        score += 8
+    if "mana_scaling" in (a_tags | b_tags) and has_any(p_tags, {"spell", "lightning"}):
+        score += 8
+    return score
 
 
 def generated_package_name(primary: dict, secondaries: list[dict], ascendancy: str) -> str:
@@ -1081,15 +1282,14 @@ def score_synergy_package(
     cls_info: dict,
     ascendancy: str,
     primary: dict,
-    eligible_skills: list[dict],
+    secondary_pool: list[dict],
     max_gear_score: float,
 ):
     scored_secondaries = []
-    pattern = plant_storm_pattern_secondaries(primary, eligible_skills, ascendancy, max_gear_score)
-    for secondary in eligible_skills:
+    for secondary in secondary_pool:
         if secondary["id"] == primary["id"]:
             continue
-        if secondary["mana_cost"] > 700 or secondary["cooldown_sec"] >= 8:
+        if secondary["mana_cost"] > 1200 or secondary["cooldown_sec"] >= 8:
             continue
         pair_score, pair_reasons = pair_synergy_score(primary, secondary, ascendancy)
         if pair_score < 14:
@@ -1105,7 +1305,18 @@ def score_synergy_package(
         scored_secondaries.append((pair_score + utility * 0.10, pair_score, secondary, pair_reasons))
 
     scored_secondaries.sort(key=lambda item: item[0], reverse=True)
-    selected = pattern["selected"] if pattern else scored_secondaries[:2]
+    if len(scored_secondaries) >= 2:
+        top_options = scored_secondaries[:14]
+        pair_options = [
+            (first[0] + second[0] + package_pair_diversity(primary, first[2], second[2]), first, second)
+            for i, first in enumerate(top_options)
+            for second in top_options[i + 1:]
+        ]
+        best_score, first, second = max(pair_options, key=lambda item: item[0])
+        selected = [first, second]
+    else:
+        best_score = scored_secondaries[0][0] if scored_secondaries else 0
+        selected = scored_secondaries[:1]
     if not selected:
         return None
 
@@ -1121,15 +1332,15 @@ def score_synergy_package(
         "defense": min(5, total_pair_score / 15),
         "mobility": min(4, total_pair_score / 18),
     }
-    if pattern:
-        for key, value in pattern["bonuses"].items():
-            package_bonus[key] = package_bonus.get(key, 0) + value
+    package_analysis = mechanic_package_analysis(primary, secondary_skills)
+    for key, value in package_analysis["bonuses"].items():
+        package_bonus[key] = package_bonus.get(key, 0) + value
     candidate["components"] = apply_component_bonus(candidate["components"], package_bonus)
     uncapped_score = weighted_build_score(candidate["components"])
     # Multi-skill packages are hypotheses until validated by a real guide or
     # play data. Keep the raw synergy signal, but discount the final rank.
     candidate["uncertainty_adjusted_from"] = uncapped_score
-    candidate["build_score"] = round(clamp(uncapped_score * (pattern or {}).get("confidence_multiplier", 0.92)), 2)
+    candidate["build_score"] = round(clamp(uncapped_score * package_analysis["confidence_multiplier"]), 2)
     candidate["farming_efficiency"] = round(clamp(
         candidate["components"]["clear"] * 0.55
         + candidate["components"]["mobility"] * 0.25
@@ -1137,24 +1348,23 @@ def score_synergy_package(
     ), 1)
     candidate["archetype"] = generated_package_name(primary, secondary_skills, ascendancy)
     candidate["secondary_skills"] = [skill["name"] for skill in secondary_skills]
-    candidate["style"] = pattern["style"] if pattern else "generated multi-skill package"
+    candidate["secondary_skill_ids"] = [skill["id"] for skill in secondary_skills]
+    candidate["style"] = "generated multi-skill package"
     candidate["source_type"] = "data_discovered"
     candidate["evidence_basis"] = (
-        pattern["evidence"]
-        if pattern
-        else "Automatically assembled from raw skill stats, shared tags, class legality, and ascendancy synergy."
+        "Automatically assembled from raw skill stats, shared tags, class legality, and ascendancy synergy."
     )
     candidate["synergy_score"] = round(total_pair_score, 1)
-    if pattern:
-        candidate["detected_pattern"] = pattern["name"]
+    candidate["pair_selection_score"] = round(best_score, 1)
+    if package_analysis["patterns"]:
+        candidate["detected_pattern"] = "+".join(package_analysis["patterns"])
 
     synergy_reasons = []
     for _, _, _, reasons in selected:
         for reason in reasons:
             if reason not in synergy_reasons:
                 synergy_reasons.append(reason)
-    if pattern:
-        synergy_reasons = pattern["reasons"] + synergy_reasons
+    synergy_reasons = package_analysis["reasons"] + synergy_reasons
     candidate["reasons"] = (build_reason_text(primary, candidate["components"], ascendancy) + synergy_reasons)[:6]
     return candidate
 
@@ -1207,9 +1417,79 @@ def score_curated_archetype(archetype: dict, skill_by_id: dict, max_gear_score: 
     candidate["community_claim"] = archetype.get("community_claim")
     candidate["model_gap"] = archetype.get("model_gap")
     candidate["secondary_skills"] = [s["name"] for s in secondaries]
+    candidate["secondary_skill_ids"] = [s["id"] for s in secondaries]
     candidate["reasons"] = build_reason_text(primary, candidate["components"], ascendancy)
     candidate["cautions"] = build_cautions(primary)
     return candidate
+
+
+def build_skill_id_set(build: dict) -> set[str]:
+    ids = {build.get("primary_skill_id")}
+    ids.update(build.get("secondary_skill_ids") or [])
+    return {sid for sid in ids if sid}
+
+
+def raw_alignment_score(community_build: dict, raw_build: dict) -> tuple[float, dict]:
+    target = build_skill_id_set(community_build)
+    found = build_skill_id_set(raw_build)
+    overlap = len(target & found)
+    union = len(target | found) or 1
+    jaccard = overlap / union
+    score = jaccard * 100
+    if community_build["class"] == raw_build["class"]:
+        score += 8
+    if community_build["ascendancy"] == raw_build["ascendancy"]:
+        score += 12
+    if community_build["primary_skill_id"] == raw_build["primary_skill_id"]:
+        score += 20
+    exact = (
+        community_build["class"] == raw_build["class"]
+        and community_build["ascendancy"] == raw_build["ascendancy"]
+        and target == found
+    )
+    contains_target = target <= found
+    return score, {
+        "skill_overlap": overlap,
+        "target_skill_count": len(target),
+        "raw_skill_count": len(found),
+        "jaccard": round(jaccard, 3),
+        "contains_target_package": contains_target,
+        "exact_skill_package": target == found,
+        "exact_class_ascendancy_package": exact,
+    }
+
+
+def attach_raw_counterparts(ranked: list[dict]) -> list[dict]:
+    raw_builds = [b for b in ranked if b.get("source_type") == "data_discovered"]
+    alignments = []
+    for community in [b for b in ranked if b.get("source_type") == "community_seeded"]:
+        best = None
+        best_score = -1
+        best_details = {}
+        for raw in raw_builds:
+            score, details = raw_alignment_score(community, raw)
+            if score > best_score:
+                best = raw
+                best_score = score
+                best_details = details
+        if best:
+            community["raw_counterpart"] = {
+                "archetype": best["archetype"],
+                "overall_rank": best["rank"],
+                "data_rank": best["source_rank"],
+                "build_score": best["build_score"],
+                **best_details,
+            }
+            alignments.append({
+                "community_archetype": community["archetype"],
+                "community_source": community.get("source_label"),
+                "raw_archetype": best["archetype"],
+                "raw_overall_rank": best["rank"],
+                "raw_data_rank": best["source_rank"],
+                "raw_build_score": best["build_score"],
+                **best_details,
+            })
+    return alignments
 
 
 def evaluate_builds(skills: list[dict]) -> list[dict]:
@@ -1222,6 +1502,10 @@ def evaluate_builds(skills: list[dict]) -> list[dict]:
             skill for skill in skills
             if is_primary_build_skill(skill) and is_legal_for_class(skill, cls_info)
         ]
+        secondary_pool = [
+            skill for skill in skills
+            if is_secondary_build_skill(skill) and is_usable_secondary_for_class(skill, cls_info)
+        ]
         for ascendancy in cls_info["ascendancies"]:
             for skill in eligible_skills:
                 candidates.append(score_build_candidate(cls_name, cls_info, ascendancy, skill, max_gear_score))
@@ -1230,7 +1514,7 @@ def evaluate_builds(skills: list[dict]) -> list[dict]:
                     cls_info,
                     ascendancy,
                     skill,
-                    eligible_skills,
+                    secondary_pool,
                     max_gear_score,
                 )
                 if synergy_candidate:
@@ -1260,26 +1544,6 @@ def evaluate_builds(skills: list[dict]) -> list[dict]:
         filtered = [c for c in ranked if c.get("source_type") == source_type]
         for i, candidate in enumerate(filtered, 1):
             candidate["source_rank"] = i
-
-    generated_index = {}
-    for candidate in ranked:
-        if candidate.get("source_type") != "data_discovered":
-            continue
-        key = (candidate["class"], candidate["ascendancy"], candidate["primary_skill_id"])
-        if key not in generated_index:
-            generated_index[key] = candidate
-
-    for candidate in ranked:
-        if candidate.get("source_type") != "community_seeded":
-            continue
-        raw_match = generated_index.get((candidate["class"], candidate["ascendancy"], candidate["primary_skill_id"]))
-        if raw_match:
-            candidate["raw_counterpart"] = {
-                "archetype": raw_match["archetype"],
-                "overall_rank": raw_match["rank"],
-                "data_rank": raw_match["source_rank"],
-                "build_score": raw_match["build_score"],
-            }
 
     return ranked
 
@@ -1335,7 +1599,7 @@ def analyze(data: dict) -> dict:
         pool = data[pool_key]
         for name, skill in pool.items():
             gem_meta = gem_index.get(name)
-            if not is_damage_skill(name, skill, gem_meta):
+            if not (is_damage_skill(name, skill, gem_meta) or is_synergy_support_skill(name, skill, gem_meta)):
                 continue
             scored = score_skill(name, skill, gem_meta)
             if scored is None:
@@ -1395,7 +1659,9 @@ def analyze(data: dict) -> dict:
         cls["rank"] = i
 
     build_rankings = evaluate_builds(all_skills)
-    class_rankings = best_build_by_class(build_rankings)
+    community_alignment = attach_raw_counterparts(build_rankings)
+    data_build_rankings = [b for b in build_rankings if b.get("source_type") == "data_discovered"]
+    class_rankings = best_build_by_class(data_build_rankings)
 
     return {
         "meta": {
@@ -1416,8 +1682,9 @@ def analyze(data: dict) -> dict:
         "class_rankings": class_rankings,
         "raw_class_rankings": raw_class_rankings,
         "build_rankings": build_rankings[:100],
-        "data_discovered_builds": [b for b in build_rankings if b.get("source_type") == "data_discovered"][:100],
+        "data_discovered_builds": data_build_rankings[:100],
         "community_builds": [b for b in build_rankings if b.get("curated")],
+        "community_alignment": community_alignment,
         "top_50_skills": ranked_skills[:50],
     }
 
