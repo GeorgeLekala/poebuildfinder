@@ -29,6 +29,7 @@ DATA_SOURCES = {
     "skills_str":    "https://repoe-fork.github.io/pob-data/poe2/Skills/act_str.json",
     "skill_gems":    "https://repoe-fork.github.io/poe2/skill_gems.json",
     "ascendancies":  "https://repoe-fork.github.io/poe2/ascendancies.json",
+    "passive_tree":  "https://repoe-fork.github.io/poe2/passive_skill_trees/Default.min.json",
 }
 
 # POE2 0.5 — class → primary skill pool + ascendancies
@@ -457,6 +458,33 @@ def build_gem_index(skill_gems: dict) -> dict:
     return index
 
 
+def build_support_index(skill_gems: dict) -> dict:
+    index = {}
+    for gem in skill_gems.values():
+        if gem.get("gem_type") != "support":
+            continue
+        base = gem.get("base_item") or {}
+        gem_id = base.get("id")
+        display_name = base.get("display_name")
+        if gem_id and display_name and not display_name.startswith("[DNT"):
+            index[gem_id] = {
+                "name": display_name,
+                "tags": gem.get("tags") or [],
+            }
+    return index
+
+
+def resolve_supports(gem_meta: dict, support_index: dict, limit: int = 5) -> list[str]:
+    supports = []
+    for support_id in (gem_meta or {}).get("recommended_supports") or []:
+        support = support_index.get(support_id)
+        if support and support["name"] not in supports:
+            supports.append(support["name"])
+        if len(supports) >= limit:
+            break
+    return supports
+
+
 def flatten_stats(skill: dict) -> list[tuple[str, float]]:
     stats = []
     for stat_set in skill.get("statSets", []) or []:
@@ -845,6 +873,38 @@ def compute_skill_components(skill: dict, max_gear_score: float) -> dict:
     k = f["keywords"]
     damage = normalize_to_100(skill["gear_adjusted_score"], max_gear_score)
 
+    screenwide_aoe = 12
+    if k["area"]:
+        screenwide_aoe += 14
+    if f["max_radius"] >= 18:
+        screenwide_aoe += 12
+    if f["max_radius"] >= 24:
+        screenwide_aoe += 10
+    if f["max_radius"] >= 32:
+        screenwide_aoe += 12
+    if k["duration"]:
+        screenwide_aoe += 10
+    if k["sustained"]:
+        screenwide_aoe += 12
+    if k["repeatable"]:
+        screenwide_aoe += 6
+    if k["projectile"]:
+        screenwide_aoe += min(10, max(4, f["max_projectiles"]))
+    if k["chain"]:
+        screenwide_aoe += 8
+    if f["hit_frequency_ms"] and f["hit_frequency_ms"] <= 350:
+        screenwide_aoe += 8
+    if not k["area"] and not k["duration"] and not k["sustained"]:
+        screenwide_aoe = min(screenwide_aoe, 55)
+    if k["melee"] and not k["area"]:
+        screenwide_aoe -= 10
+    if k["conditional"]:
+        screenwide_aoe -= 6
+    if k["reload"]:
+        screenwide_aoe -= 8
+    if k["channeling"]:
+        screenwide_aoe -= 10
+
     clear = 34
     if k["area"]:
         clear += 16
@@ -936,6 +996,7 @@ def compute_skill_components(skill: dict, max_gear_score: float) -> dict:
     return {
         "damage": round(clamp(damage), 1),
         "clear": round(clamp(clear), 1),
+        "screenwide_aoe": round(clamp(screenwide_aoe), 1),
         "boss": round(clamp(boss), 1),
         "defense": round(clamp(defense), 1),
         "mobility": round(clamp(mobility), 1),
@@ -945,14 +1006,51 @@ def compute_skill_components(skill: dict, max_gear_score: float) -> dict:
 
 def weighted_build_score(components: dict) -> float:
     score = (
-        components["clear"] * 0.32
-        + components["damage"] * 0.14
-        + components["boss"] * 0.16
-        + components["defense"] * 0.18
-        + components["mobility"] * 0.13
+        components["clear"] * 0.22
+        + components["screenwide_aoe"] * 0.16
+        + components["damage"] * 0.13
+        + components["boss"] * 0.15
+        + components["defense"] * 0.17
+        + components["mobility"] * 0.10
         + components["economy"] * 0.07
     )
     return round(clamp(score), 2)
+
+
+def category_scores(components: dict) -> dict:
+    return {
+        "overall": round(clamp(components["clear"] * 0.22
+            + components["screenwide_aoe"] * 0.16
+            + components["damage"] * 0.13
+            + components["boss"] * 0.15
+            + components["defense"] * 0.17
+            + components["mobility"] * 0.10
+            + components["economy"] * 0.07), 2),
+        "screenwide_clear": round(clamp(components["screenwide_aoe"] * 0.55
+            + components["clear"] * 0.25
+            + components["mobility"] * 0.12
+            + components["economy"] * 0.08), 2),
+        "smooth_mapping": round(clamp(components["screenwide_aoe"] * 0.30
+            + components["clear"] * 0.25
+            + components["mobility"] * 0.22
+            + components["defense"] * 0.13
+            + components["economy"] * 0.10), 2),
+        "bossing": round(clamp(components["boss"] * 0.45
+            + components["damage"] * 0.32
+            + components["defense"] * 0.16
+            + components["economy"] * 0.07), 2),
+        "league_start": round(clamp(components["economy"] * 0.34
+            + components["defense"] * 0.20
+            + components["clear"] * 0.18
+            + components["screenwide_aoe"] * 0.12
+            + components["mobility"] * 0.10
+            + components["damage"] * 0.06), 2),
+        "tanky_mapper": round(clamp(components["defense"] * 0.35
+            + components["screenwide_aoe"] * 0.20
+            + components["clear"] * 0.18
+            + components["mobility"] * 0.15
+            + components["economy"] * 0.12), 2),
+    }
 
 
 def build_reason_text(skill: dict, components: dict, ascendancy: str) -> list[str]:
@@ -963,6 +1061,10 @@ def build_reason_text(skill: dict, components: dict, ascendancy: str) -> list[st
         reasons.append("excellent clear profile")
     elif components["clear"] >= 68:
         reasons.append("good map clear")
+    if components.get("screenwide_aoe", 0) >= 82:
+        reasons.append("screenwide AoE coverage")
+    elif components.get("screenwide_aoe", 0) >= 68:
+        reasons.append("large-area coverage")
     if k["area"] and k["projectile"]:
         reasons.append("area + projectile scaling")
     elif k["area"]:
@@ -1007,8 +1109,11 @@ def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill:
     bonus = ascendancy_bonus(ascendancy, skill)
     for key in ["clear", "boss", "defense", "mobility", "economy"]:
         components[key] = round(clamp(components[key] + bonus[key]), 1)
+    components["screenwide_aoe"] = round(clamp(components["screenwide_aoe"] + bonus["clear"] * 0.45), 1)
     components["ascendancy_synergy"] = round(bonus["synergy"], 1)
     build_score = weighted_build_score(components)
+    scores = category_scores(components)
+    scores["overall"] = build_score
 
     return {
         "class": cls_name,
@@ -1024,7 +1129,13 @@ def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill:
         "source_rank": None,
         "evidence_basis": "Generated from RePoE skill stats, gem tags, class legality, and ascendancy heuristics.",
         "build_score": build_score,
-        "farming_efficiency": round(clamp(components["clear"] * 0.55 + components["mobility"] * 0.25 + components["economy"] * 0.20), 1),
+        "farming_efficiency": round(clamp(
+            components["clear"] * 0.35
+            + components["screenwide_aoe"] * 0.30
+            + components["mobility"] * 0.20
+            + components["economy"] * 0.15
+        ), 1),
+        "category_scores": scores,
         "components": components,
         "crafting_types": sorted(skill_crafting_set(skill)),
         "tags": sorted(skill_tag_set(skill)),
@@ -1166,6 +1277,7 @@ def mechanic_package_analysis(primary: dict, secondaries: list[dict]) -> dict:
         bonuses.update({
             "damage": bonuses["damage"] + 6 * plant_storm_strength,
             "clear": bonuses["clear"] + 5 * plant_storm_strength,
+            "screenwide_aoe": bonuses.get("screenwide_aoe", 0) + 12 * plant_storm_strength,
             "boss": bonuses["boss"] + 8 * plant_storm_strength,
             "defense": bonuses["defense"] + 3 * plant_storm_strength,
             "mobility": bonuses["mobility"] + 3 * plant_storm_strength,
@@ -1176,6 +1288,7 @@ def mechanic_package_analysis(primary: dict, secondaries: list[dict]) -> dict:
 
     if has_any(all_tags, {"projectile"}) and has_any(all_tags, {"chain", "chaining"}):
         bonuses["clear"] += 6
+        bonuses["screenwide_aoe"] = bonuses.get("screenwide_aoe", 0) + 4
         bonuses["mobility"] += 2
         patterns.append("projectile_chain")
         reasons.append("projectile chaining")
@@ -1195,6 +1308,7 @@ def mechanic_package_analysis(primary: dict, secondaries: list[dict]) -> dict:
 
     if has_any(all_tags, {"twister", "whirlwind"}) and "wind" in all_tags:
         bonuses["clear"] += 6
+        bonuses["screenwide_aoe"] = bonuses.get("screenwide_aoe", 0) + 10
         bonuses["boss"] += 4
         bonuses["defense"] += 4
         bonuses["mobility"] += 6
@@ -1218,6 +1332,7 @@ def mechanic_package_analysis(primary: dict, secondaries: list[dict]) -> dict:
 
     if "ammunition" in all_tags and has_any(all_tags, {"lightning", "detonator"}):
         bonuses["clear"] += 5
+        bonuses["screenwide_aoe"] = bonuses.get("screenwide_aoe", 0) + 2
         bonuses["boss"] += 4
         patterns.append("crossbow_ammunition")
         reasons.append("crossbow ammunition engine")
@@ -1328,6 +1443,7 @@ def score_synergy_package(
     total_pair_score = sum(item[1] for item in selected)
     package_bonus = {
         "clear": min(8, total_pair_score / 8),
+        "screenwide_aoe": min(10, total_pair_score / 10),
         "boss": min(8, total_pair_score / 7),
         "defense": min(5, total_pair_score / 15),
         "mobility": min(4, total_pair_score / 18),
@@ -1342,10 +1458,13 @@ def score_synergy_package(
     candidate["uncertainty_adjusted_from"] = uncapped_score
     candidate["build_score"] = round(clamp(uncapped_score * package_analysis["confidence_multiplier"]), 2)
     candidate["farming_efficiency"] = round(clamp(
-        candidate["components"]["clear"] * 0.55
-        + candidate["components"]["mobility"] * 0.25
-        + candidate["components"]["economy"] * 0.20
+        candidate["components"]["clear"] * 0.35
+        + candidate["components"]["screenwide_aoe"] * 0.30
+        + candidate["components"]["mobility"] * 0.20
+        + candidate["components"]["economy"] * 0.15
     ), 1)
+    candidate["category_scores"] = category_scores(candidate["components"])
+    candidate["category_scores"]["overall"] = candidate["build_score"]
     candidate["archetype"] = generated_package_name(primary, secondary_skills, ascendancy)
     candidate["secondary_skills"] = [skill["name"] for skill in secondary_skills]
     candidate["secondary_skill_ids"] = [skill["id"] for skill in secondary_skills]
@@ -1380,7 +1499,7 @@ def apply_component_bonus(components: dict, bonuses: dict) -> dict:
 def merge_secondary_components(primary_components: dict, secondary_components: list[dict]) -> dict:
     merged = dict(primary_components)
     for secondary in secondary_components:
-        for key in ["damage", "clear", "boss", "defense", "mobility", "economy"]:
+        for key in ["damage", "clear", "screenwide_aoe", "boss", "defense", "mobility", "economy"]:
             merged[key] = round(clamp(max(merged[key], merged[key] * 0.82 + secondary[key] * 0.28)), 1)
     return merged
 
@@ -1400,10 +1519,13 @@ def score_curated_archetype(archetype: dict, skill_by_id: dict, max_gear_score: 
     candidate["components"] = apply_component_bonus(candidate["components"], archetype.get("bonuses", {}))
     candidate["build_score"] = weighted_build_score(candidate["components"])
     candidate["farming_efficiency"] = round(clamp(
-        candidate["components"]["clear"] * 0.55
-        + candidate["components"]["mobility"] * 0.25
-        + candidate["components"]["economy"] * 0.20
+        candidate["components"]["clear"] * 0.35
+        + candidate["components"]["screenwide_aoe"] * 0.30
+        + candidate["components"]["mobility"] * 0.20
+        + candidate["components"]["economy"] * 0.15
     ), 1)
+    candidate["category_scores"] = category_scores(candidate["components"])
+    candidate["category_scores"]["overall"] = candidate["build_score"]
     candidate["archetype"] = archetype["name"]
     candidate["style"] = archetype["style"]
     candidate["curated"] = True
@@ -1490,6 +1612,44 @@ def attach_raw_counterparts(ranked: list[dict]) -> list[dict]:
                 **best_details,
             })
     return alignments
+
+
+def build_category_rankings(builds: list[dict]) -> dict:
+    labels = {
+        "overall": "Overall Farmer",
+        "screenwide_clear": "Big AoE / Screenwide Clear",
+        "smooth_mapping": "Smooth Divine Mapper",
+        "bossing": "Boss Killer",
+        "league_start": "League Starter / Low Cost",
+        "tanky_mapper": "Tanky Mapper",
+    }
+    rankings = {}
+    for key, label in labels.items():
+        ranked = sorted(
+            builds,
+            key=lambda b: b.get("category_scores", {}).get(key, b.get("build_score", 0)),
+            reverse=True,
+        )
+        rankings[key] = {
+            "label": label,
+            "builds": [
+                {
+                    "rank": i,
+                    "overall_rank": build.get("rank"),
+                    "archetype": build["archetype"],
+                    "class": build["class"],
+                    "ascendancy": build["ascendancy"],
+                    "score": build.get("category_scores", {}).get(key, build.get("build_score", 0)),
+                    "build_score": build.get("build_score"),
+                    "primary_skill": build.get("primary_skill"),
+                    "secondary_skills": build.get("secondary_skills", []),
+                    "components": build.get("components", {}),
+                    "detected_pattern": build.get("detected_pattern"),
+                }
+                for i, build in enumerate(ranked[:8], 1)
+            ],
+        }
+    return rankings
 
 
 def evaluate_builds(skills: list[dict]) -> list[dict]:
@@ -1583,6 +1743,400 @@ def best_build_by_class(build_rankings: list[dict]) -> list[dict]:
     return ranked
 
 
+def combined_build_tags(build: dict, skill_by_id: dict) -> set[str]:
+    tags = set(build.get("tags", []))
+    for skill_id in [build.get("primary_skill_id")] + (build.get("secondary_skill_ids") or []):
+        skill = skill_by_id.get(skill_id)
+        if skill:
+            tags.update(skill_tag_set(skill))
+    return {t.lower() for t in tags}
+
+
+PASSIVE_TAG_TOKENS = {
+    "area": ["area of effect", "area damage", "presence area", "aoe"],
+    "projectile": ["projectile", "arrow", "bolt"],
+    "duration": ["duration", "persistent", "reapply", "ground"],
+    "lightning": ["lightning", "shock", "electrocute", "instilling lightning"],
+    "fire": ["fire", "ignite", "burning"],
+    "cold": ["cold", "freeze", "frozen", "chill"],
+    "chaos": ["chaos", "wither"],
+    "poison": ["poison"],
+    "physical": ["physical", "bleed", "stun", "armour break"],
+    "attack": ["attack", "accuracy", "weapon damage", "martial"],
+    "spell": ["spell", "cast speed", "gem level"],
+    "crit": ["critical", "crit"],
+    "bow": ["bow", "arrow"],
+    "crossbow": ["crossbow", "ammunition", "ammo", "reload", "bolt"],
+    "spear": ["spear", "lance"],
+    "staff": ["staff", "quarterstaff"],
+    "mace": ["mace", "slam", "two handed melee", "warcry"],
+    "minion": ["minion", "companion"],
+    "defense": ["life", "energy shield", "evasion", "armour", "resistance", "ailment threshold", "block", "ward"],
+    "mobility": ["movement speed", "action speed", "attack and cast speed", "attack speed", "cast speed"],
+    "economy": ["flask", "mana", "cost efficiency", "reservation"],
+}
+
+
+PASSIVE_TAG_WEIGHTS = {
+    "area": 14,
+    "projectile": 14,
+    "duration": 9,
+    "lightning": 11,
+    "fire": 11,
+    "cold": 11,
+    "chaos": 11,
+    "poison": 12,
+    "physical": 10,
+    "bow": 13,
+    "crossbow": 13,
+    "spear": 13,
+    "staff": 13,
+    "mace": 13,
+    "crit": 7,
+    "attack": 6,
+    "spell": 6,
+    "minion": 10,
+    "defense": 4,
+    "mobility": 3,
+    "economy": 3,
+}
+
+
+SPECIFIC_PASSIVE_TAGS = {
+    "area", "projectile", "duration", "lightning", "fire", "cold", "chaos",
+    "poison", "physical", "bow", "crossbow", "spear", "staff", "mace", "minion",
+}
+
+
+CRAFT_TO_PASSIVE_TAG = {
+    "Bow": "bow",
+    "Crossbow": "crossbow",
+    "Spear": "spear",
+    "Quarterstaff": "staff",
+    "Staff": "staff",
+    "Mace": "mace",
+    "Axe": "mace",
+    "Elemental": "spell",
+    "Occult": "spell",
+    "Primal": "spell",
+}
+
+
+def passive_stat_summary(stats: dict, limit: int = 3) -> list[str]:
+    summary = []
+    for stat, value in list((stats or {}).items())[:limit]:
+        label = stat.replace("_", " ").replace("+ %", "+%").replace("- %", "-%")
+        summary.append(f"{label}: {value}")
+    return summary
+
+
+def passive_node_text(passive: dict) -> str:
+    stats = passive.get("stats") or {}
+    bits = [
+        passive.get("name", ""),
+        passive.get("flavour_text", ""),
+        " ".join(passive.get("reminder_text") or []),
+        " ".join(stats.keys()),
+        " ".join(str(v) for v in stats.values()),
+    ]
+    return " ".join(bits).replace("_", " ").lower()
+
+
+def passive_token_matches(text: str, token: str) -> bool:
+    if " " in token:
+        return token in text
+    return f" {token} " in f" {text} "
+
+
+def build_passive_index(passive_tree: dict) -> list[dict]:
+    """Extract searchable notables/keystones from RePoE passive-tree data."""
+    passives = (passive_tree or {}).get("passives") or {}
+    index = []
+    for passive in passives.values():
+        if not isinstance(passive, dict):
+            continue
+        name = passive.get("name") or ""
+        if not name or name.isupper():
+            continue
+        if passive.get("is_atlas_root") or passive.get("is_icon_only") or passive.get("is_jewel_socket"):
+            continue
+        if not (passive.get("is_notable") or passive.get("is_keystone")):
+            continue
+
+        text = passive_node_text(passive)
+        matched_tags = {
+            tag
+            for tag, tokens in PASSIVE_TAG_TOKENS.items()
+            if any(passive_token_matches(text, token) for token in tokens)
+        }
+        if not matched_tags:
+            continue
+        index.append({
+            "name": name,
+            "type": "keystone" if passive.get("is_keystone") else "notable",
+            "tags": sorted(matched_tags),
+            "self_condition": any(token in text for token in ["self poison", "self bleed", "on self", "while ignited", "while frozen"]),
+            "stats": passive_stat_summary(passive.get("stats") or {}),
+        })
+    return index
+
+
+def desired_passive_tags(build: dict, skill_by_id: dict) -> set[str]:
+    tags = combined_build_tags(build, skill_by_id)
+    desired = set()
+    for tag in [
+        "area", "projectile", "duration", "lightning", "fire", "cold", "chaos",
+        "poison", "physical", "attack", "spell", "crit", "minion",
+    ]:
+        if tag in tags:
+            desired.add(tag)
+
+    for craft in build.get("crafting_types") or []:
+        passive_tag = CRAFT_TO_PASSIVE_TAG.get(craft)
+        if passive_tag:
+            desired.add(passive_tag)
+
+    pattern = build.get("detected_pattern") or ""
+    if "plant_storm" in pattern:
+        desired.update({"area", "duration", "lightning", "poison"})
+    if "projectile_chain" in pattern:
+        desired.update({"projectile", "crit"})
+    if "ignite_detonation" in pattern:
+        desired.update({"fire", "area"})
+    if "wind_twister" in pattern:
+        desired.update({"area", "duration", "mobility"})
+    if "crossbow_ammunition" in pattern:
+        desired.update({"crossbow", "projectile", "economy"})
+
+    components = build.get("components", {})
+    if components.get("screenwide_aoe", 0) >= 80:
+        desired.update({"area", "duration"})
+    if components.get("defense", 0) >= 75:
+        desired.add("defense")
+    if components.get("mobility", 0) >= 70:
+        desired.add("mobility")
+    if components.get("economy", 0) >= 70:
+        desired.add("economy")
+
+    return desired or {"attack", "spell", "defense"}
+
+
+def passive_tree_targets(build: dict, skill_by_id: dict, passive_index: list[dict], limit: int = 8) -> list[dict]:
+    if not passive_index:
+        return []
+    desired = desired_passive_tags(build, skill_by_id)
+    ranked = []
+    for node in passive_index:
+        node_tags = set(node["tags"])
+        matched = sorted(node_tags & desired)
+        if not matched:
+            continue
+        if not (node_tags & desired & SPECIFIC_PASSIVE_TAGS) and len(matched) < 3:
+            continue
+        score = sum(PASSIVE_TAG_WEIGHTS.get(tag, 5) for tag in matched)
+        if node["type"] == "notable":
+            score += 2
+        if "defense" in matched and len(matched) == 1:
+            score -= 3
+        if node.get("self_condition"):
+            score -= 8
+        if node["name"].lower() in {"small passive", "passive"}:
+            continue
+        ranked.append((score, len(node_tags), node["name"], {
+            "name": node["name"],
+            "type": node["type"],
+            "matched_tags": matched,
+            "stats": node["stats"],
+        }))
+
+    ranked.sort(key=lambda item: (item[0], -item[1], item[2]), reverse=True)
+    chosen = []
+    seen = set()
+    for _, _, _, node in ranked:
+        if node["name"] in seen:
+            continue
+        seen.add(node["name"])
+        chosen.append(node)
+        if len(chosen) >= limit:
+            break
+    return chosen
+
+
+def guide_support_fallback(skill: dict) -> list[str]:
+    tags = {t.lower() for t in skill.get("tags", [])}
+    supports = []
+    if "area" in tags:
+        supports.append("Magnified Effect / area support")
+    if "projectile" in tags:
+        supports.append("Scattershot / projectile support")
+    if "duration" in tags or "sustained" in tags:
+        supports.append("Persistence / duration support")
+    if "attack" in tags:
+        supports.append("Martial Tempo / attack speed support")
+    if "spell" in tags:
+        supports.append("Arcane Tempo / cast speed support")
+    if "cold" in tags:
+        supports.append("Cold Exposure / cold support")
+    if "lightning" in tags:
+        supports.append("Lightning Infusion / shock support")
+    if "fire" in tags:
+        supports.append("Fire Infusion / ignite support")
+    if not supports:
+        supports.append("highest matching damage support")
+    return supports[:5]
+
+
+def guide_skill_setups(build: dict, skill_by_id: dict) -> list[dict]:
+    setups = []
+    skill_ids = [build.get("primary_skill_id")] + (build.get("secondary_skill_ids") or [])
+    labels = ["Main skill"] + ["Support engine"] * max(0, len(skill_ids) - 1)
+    for label, skill_id in zip(labels, skill_ids):
+        skill = skill_by_id.get(skill_id)
+        if not skill:
+            continue
+        supports = skill.get("recommended_supports") or guide_support_fallback(skill)
+        setups.append({
+            "role": label,
+            "skill": skill["name"],
+            "supports": supports[:5],
+            "why": build_reason_text(skill, compute_skill_components(skill, 1), build.get("ascendancy", ""))[:3],
+        })
+    return setups
+
+
+def passive_tree_plan(build: dict, skill_by_id: dict, passive_index: list[dict] = None) -> dict:
+    tags = combined_build_tags(build, skill_by_id)
+    family = ", ".join(build.get("crafting_types") or ["matching weapon"])
+    target_notables = passive_tree_targets(build, skill_by_id, passive_index or [])
+    offensive = []
+    if "projectile" in tags:
+        offensive.append("projectile damage, projectile speed, extra projectiles or chain")
+    if "area" in tags:
+        offensive.append("area damage and increased area of effect")
+    if "duration" in tags or "sustained" in tags:
+        offensive.append("skill duration and persistent damage")
+    if "attack" in tags:
+        offensive.append(f"{family} attack damage, attack speed, accuracy, and crit")
+    if "spell" in tags:
+        offensive.append("spell damage, cast speed, gem levels, and crit")
+    if "cold" in tags:
+        offensive.append("freeze buildup, cold damage, and exposure")
+    if "lightning" in tags:
+        offensive.append("shock chance, shock magnitude, and lightning penetration")
+    if "fire" in tags or "ignite" in tags:
+        offensive.append("fire damage, ignite chance, and exposure")
+    if not offensive:
+        offensive.append("damage nodes matching the main skill tags")
+
+    return {
+        "early": [
+            "Take efficient damage nodes for the main skill family first.",
+            "Add life/defence and resist wheels whenever damage feels ahead of survivability.",
+            "Path toward movement speed or action speed if mapping feels sluggish.",
+        ],
+        "midgame": offensive[:4] + [
+            "Add ailment or crowd-control nodes that match the build pattern.",
+            "Pick jewel sockets only when you have jewels with relevant damage plus life/defence.",
+        ],
+        "endgame": [
+            "Scale the strongest pattern shown by the model: " + (build.get("detected_pattern") or "primary skill scaling") + ".",
+            "Round out capped resistances, ailment mitigation, and recovery before pushing damage.",
+            "Prefer broad multipliers that help both the main skill and secondary engine.",
+        ],
+        "target_notables": target_notables,
+        "note": (
+            "Passive targets are real notable/keystone names from RePoE tree data; route/pathing is still a priority plan, not an exported tree URL."
+            if target_notables
+            else "This is a data-derived passive priority plan, not an exported passive-tree URL."
+        ),
+    }
+
+
+def gear_plan(build: dict, skill_by_id: dict) -> dict:
+    tags = combined_build_tags(build, skill_by_id)
+    weapon = CLASS_MAP[build["class"]]["primary_weapon"]
+    weapon_stats = []
+    if "attack" in tags:
+        weapon_stats.extend(["highest possible weapon DPS", "attack speed", "crit chance", "accuracy"])
+    if "spell" in tags:
+        weapon_stats.extend(["+levels to matching spell skills", "spell damage", "cast speed", "crit chance"])
+    if "projectile" in tags:
+        weapon_stats.append("projectile speed or extra projectiles where available")
+    if "area" in tags:
+        weapon_stats.append("area of effect or area damage")
+    if "ammunition" in tags:
+        weapon_stats.extend(["reload speed", "extra bolts/rounds where available"])
+
+    jewelry = ["life", "resistances", "attributes needed for gems"]
+    if "mana_scaling" in tags or any(skill_by_id.get(sid, {}).get("mana_cost", 0) > 500 for sid in [build.get("primary_skill_id")] + (build.get("secondary_skill_ids") or [])):
+        jewelry.extend(["maximum mana", "mana regeneration", "reduced skill cost"])
+    if "cold" in tags:
+        jewelry.append("cold damage / freeze buildup")
+    if "lightning" in tags:
+        jewelry.append("lightning damage / shock magnitude")
+    if "fire" in tags:
+        jewelry.append("fire damage / ignite chance")
+
+    return {
+        "weapon": [f"use a strong {weapon} base"] + weapon_stats[:6],
+        "armour": ["life or energy shield", "capped elemental resistances", "movement speed on boots", "ailment mitigation"],
+        "jewelry": jewelry[:8],
+        "jewels_charms": ["damage for the detected pattern", "life/defence", "recovery or ailment avoidance"],
+    }
+
+
+def playstyle_plan(build: dict) -> list[str]:
+    skills = [build.get("primary_skill")] + (build.get("secondary_skills") or [])
+    steps = []
+    if len(skills) >= 2:
+        steps.append(f"Open packs with {skills[0]}, then maintain {', '.join(skills[1:])} as the damage engine.")
+    else:
+        steps.append(f"Use {skills[0]} as the main clear and single-target skill.")
+    if "reload/ammunition rhythm" in build.get("cautions", []):
+        steps.append("Keep reload windows short; avoid standing still between ammunition cycles.")
+    if "conditional setup required" in build.get("cautions", []):
+        steps.append("Do not judge damage from the first hit only; the setup needs its condition/payoff active.")
+    if build.get("components", {}).get("screenwide_aoe", 0) >= 80:
+        steps.append("Lean into dense maps because the build gains value from overlapping area coverage.")
+    else:
+        steps.append("Use positioning and pack density to let projectile/chain mechanics carry clear.")
+    return steps
+
+
+def build_guide(build: dict, skill_by_id: dict, passive_index: list[dict] = None, category_label: str = None) -> dict:
+    return {
+        "archetype": build["archetype"],
+        "category": category_label or "Raw data build",
+        "class": build["class"],
+        "ascendancy": build["ascendancy"],
+        "score": build["build_score"],
+        "screenwide_aoe": build["components"].get("screenwide_aoe"),
+        "skills": guide_skill_setups(build, skill_by_id),
+        "passive_tree": passive_tree_plan(build, skill_by_id, passive_index),
+        "gear": gear_plan(build, skill_by_id),
+        "playstyle": playstyle_plan(build),
+        "cautions": build.get("cautions", []),
+    }
+
+
+def generate_build_guides(category_rankings: dict, builds: list[dict], skill_by_id: dict, passive_index: list[dict] = None) -> list[dict]:
+    guides = []
+    seen = set()
+    build_lookup = {build["archetype"]: build for build in builds}
+    for category_key in ["overall", "screenwide_clear", "smooth_mapping", "bossing", "league_start"]:
+        category = category_rankings.get(category_key, {})
+        label = category.get("label", category_key)
+        for summary in category.get("builds", [])[:3]:
+            key = summary["archetype"]
+            if key in seen:
+                continue
+            seen.add(key)
+            full = build_lookup.get(key)
+            if full:
+                guides.append(build_guide(full, skill_by_id, passive_index, label))
+    return guides
+
+
 # ── Analysis ──────────────────────────────────────────────────────────────────
 
 def analyze(data: dict) -> dict:
@@ -1590,6 +2144,8 @@ def analyze(data: dict) -> dict:
 
     all_skills: list[dict] = []
     gem_index = build_gem_index(data.get("skill_gems", {}))
+    support_index = build_support_index(data.get("skill_gems", {}))
+    passive_index = build_passive_index(data.get("passive_tree", {}))
 
     for pool_key, pool_label in [
         ("skills_dex", "dex"),
@@ -1616,6 +2172,7 @@ def analyze(data: dict) -> dict:
                 "name": display_name,
                 "pool": pool_label,
                 "gem_id": (gem_meta or {}).get("gem_id"),
+                "recommended_supports": resolve_supports(gem_meta, support_index),
                 "crafting_types": features["crafting_types"],
                 "tags": features["tags"],
                 "features": features,
@@ -1661,6 +2218,9 @@ def analyze(data: dict) -> dict:
     build_rankings = evaluate_builds(all_skills)
     community_alignment = attach_raw_counterparts(build_rankings)
     data_build_rankings = [b for b in build_rankings if b.get("source_type") == "data_discovered"]
+    category_rankings = build_category_rankings(data_build_rankings)
+    skill_by_id = {s["id"]: s for s in all_skills}
+    guides = generate_build_guides(category_rankings, data_build_rankings, skill_by_id, passive_index)
     class_rankings = best_build_by_class(data_build_rankings)
 
     return {
@@ -1678,11 +2238,14 @@ def analyze(data: dict) -> dict:
             "total_builds_evaluated": len(build_rankings),
             "data_discovered_builds": len([b for b in build_rankings if b.get("source_type") == "data_discovered"]),
             "community_seeded_builds": len([b for b in build_rankings if b.get("source_type") == "community_seeded"]),
+            "passive_tree_nodes_indexed": len(passive_index),
         },
         "class_rankings": class_rankings,
         "raw_class_rankings": raw_class_rankings,
         "build_rankings": build_rankings[:100],
         "data_discovered_builds": data_build_rankings[:100],
+        "category_rankings": category_rankings,
+        "build_guides": guides[:8],
         "community_builds": [b for b in build_rankings if b.get("curated")],
         "community_alignment": community_alignment,
         "top_50_skills": ranked_skills[:50],

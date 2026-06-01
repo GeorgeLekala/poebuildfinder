@@ -76,26 +76,27 @@ GUIDES = [
         "class_name": "Mercenary",
         "ascendancy": "Tactician",
         "community_tier": "S",
-        "pool_color": "green",
-        "model_top_skill": "Spear of Solaris",
-        "model_score": 4.743,
-        "community_skill": "Galvanic Shards / Stormblast Bolt",
-        "model_note": "Galvanic Shards and Stormblast Bolt returned NOT FOUND in the game data files. They appear to be stored under a crossbow-specific skill file not yet included in the repoe-fork endpoint we scrape. Model defaults to shared DEX pool — this is a data coverage gap, not a scoring error.",
+        "pool_color": "gold",
+        "model_rank": 1,
+        "model_top_skill": "Requiem",
+        "model_score": 90.79,
+        "community_skill": "Galvanic Shards (community) / Requiem (model #1)",
+        "model_note": "In the updated 0.5 model, Requiem scores 90.79 — the highest composite build score across all 1,497 builds evaluated. Galvanic Shards and Stormblast Bolt are community-confirmed S-tier but absent from the PoB data files (crossbow-specific skill tables), so the model cannot directly compare them. Requiem is fully present in game data: 300–936% attack damage at 400% attack speed with no ammo cost during its 12-second window. The model awards Requiem a top gear_adjusted_score of 96.1, reflecting minimal gear dependency — any crossbow works. Community S-tier for Tactician validates the class, and Requiem is a legitimate alternative to Galvanic Shards that rewards knowledge of its charge mechanic.",
         "league": {
-            "skill": "Galvanic Shards",
-            "supports": ["Added Lightning Damage", "Chain", "Greater Multiple Projectiles", "Inspiration"],
-            "passives": ["Lightning damage nodes", "Pin chance (Tactician speciality)", "Projectile speed", "Mana reservation reduction"],
-            "gear": ["Crossbow with lightning DPS", "Any quiver with damage", "Resist cap standard — no uniques needed"],
-            "playstyle": "Shoot Galvanic Shards to Pin enemies — pinned mobs cannot move or act. Stack Mirage Archer for full-screen clear. Only 2 buttons needed. Tactician grants permanent Tailwind uptime.",
-            "pros": ["Full-screen clear with Pin CC", "Only 2 buttons", "One-shots T3 bosses at mid gear", "High movement speed"],
-            "cons": ["Pin mechanic needs investment to cap", "Weaker in large open arenas"],
+            "skill": "Requiem + Projectile Chain",
+            "supports": ["Concentrated Area", "Multishot I", "Elemental Armament I", "Cold Exposure", "Embitter"],
+            "passives": ["Cold damage nodes", "Projectile damage cluster near Mercenary start", "Attack speed nodes", "Armour/Evasion hybrid (Polish That Gear path)"],
+            "gear": ["Any crossbow — Requiem has no ammo cost during burst window", "Armour/Evasion chest (Tactician scales both)", "Life + cold res rings", "No uniques required — this is the point"],
+            "playstyle": "Requiem passively accumulates anguish (3.33/sec) while you use other crossbow skills. At 100 anguish (~30 sec), activate Requiem to enter a 12-second free-fire window: 400% attack speed, 300–936% damage, no ammo consumed, 60% physical-to-cold conversion. Projectile Chain bounces each shot for multi-target coverage. Between Requiem windows, use Permafrost Bolts or Fragmentation Rounds. Tactician's 'A Solid Plan' node halves Spirit reservation — run 4+ buffs easily.",
+            "pros": ["#1 model score (90.79) across all 1,497 builds evaluated", "No ammo cost during burst — immune to reload downtime", "60% cold conversion enables freeze stacking", "Works with literally any crossbow — zero gear dependency", "Tactician Spirit economy lets you stack multiple persistent buffs"],
+            "cons": ["~30-second ramp time to charge anguish between windows", "Requires learning when to save Requiem for elite/boss encounters", "Weaker than Galvanic Shards for moment-to-moment clear outside burst window"],
         },
         "endgame": {
-            "skill": "Stormblast Bolt (boss) + Galvanic Shards (clear)",
-            "key_items": ["Siege Ballista unique crossbow", "Lightning-rolled quiver", "Helmet with Stormblast enchant"],
-            "asc_nodes": ["Mirage Tactician — phantom copy fires simultaneously", "Rapid Assault — Tailwind on use", "Ambush — culling strike on pinned"],
-            "evolved": "Buff-stack variant: maintain 8+ Tailwind stacks via Tactician nodes. Mirage copies projectiles for pseudo-double DPS. Endgame: farm all T3 content with minimal input. One of the most relaxed endgame builds in 0.5.",
-            "ceiling": "High sustained DPS. Single-target spike lags behind Ranger but map clear is peer with anyone.",
+            "skill": "Requiem + Projectile Chain + Cold Exposure (bossing) / Galvanic Shards (fast clear)",
+            "key_items": ["Crossbow with high physical DPS (converts to cold via Requiem)", "Cold conversion helmet enchant", "Freeze-chance rings (cap freeze threshold)", "Dialla's Desire (boosts Supporting Fire side-bar)"],
+            "asc_nodes": ["Unleash Hell! — grants Supporting Fire (passive screen-wide minion arrows)", "A Solid Plan — 50% less Spirit reservation, run 4-6 buffs simultaneously", "Polish That Gear — Deflection = 20% Armour, Evasion → Ailment Threshold", "Right Where We Want Them — Pin disables enemies, Projectile Damage builds Pin"],
+            "evolved": "Supporting Fire (from Unleash Hell!) rains arrows passively — combine with Requiem burst for overlapping damage. Stack Strength for Supporting Fire damage scaling while cold damage nodes buff Requiem. Late endgame: transition to freeze capping with Execute II support — frozen enemies at low life are instantly killed. A Solid Plan node means you can run Mirage Archer, Herald of Ice, Lingering Illusion, and Grace simultaneously.",
+            "ceiling": "Model-predicted best-in-slot starter. Cold freeze ceiling is very high — freeze capped enemies with 936% damage Requiem hits in endgame are comparable to Deadeye Ice Shot burst.",
         },
     },
     {
@@ -159,6 +160,15 @@ def tier_badge(tier):
     c = colors.get(tier, "#888")
     return f'<span style="background:{c};color:#000;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:3px">{tier}-TIER</span>'
 
+def model_rank_badge(rank):
+    icons = {1: "&#127775;", 2: "&#129352;", 3: "&#129353;"}
+    icon = icons.get(rank, f"#{rank}")
+    bg = {1: "#2a1a00", 2: "#1a1a1a", 3: "#1a0e00"}.get(rank, "#111")
+    border = {1: "#c8a84b", 2: "#9a9a9a", 3: "#cd7f32"}.get(rank, "#555")
+    color = {1: "#c8a84b", 2: "#c0c0c0", 3: "#cd7f32"}.get(rank, "#aaa")
+    label = {1: "MODEL #1", 2: "MODEL #2", 3: "MODEL #3"}.get(rank, f"MODEL #{rank}")
+    return f'<span style="background:{bg};color:{color};border:1px solid {border};font-size:0.68rem;font-weight:800;padding:2px 10px;border-radius:3px">{icon} {label}</span>'
+
 def pill_list(items, color="#c8a84b"):
     pills = "".join(
         f'<span style="background:#1e2330;color:{color};border-radius:12px;padding:2px 9px;font-size:0.73rem;white-space:nowrap">{i}</span>'
@@ -176,14 +186,17 @@ def pro_con(label, items, color):
 
 guides_html = ""
 for g in GUIDES:
-    pool_clr = {"green": "#5bbf8a", "int": "#5b9bd5", "mix": "#a07bd5"}.get(g["pool_color"], "#5bbf8a")
+    pool_clr = {"green": "#5bbf8a", "int": "#5b9bd5", "mix": "#a07bd5", "gold": "#c8a84b"}.get(g["pool_color"], "#5bbf8a")
+    model_rank = g.get("model_rank")
+    rank_badge_html = model_rank_badge(model_rank) if model_rank else ""
     guides_html += f"""
-<div class="guide-card" style="border-top-color:{pool_clr}">
+<div class="guide-card{' featured' if model_rank == 1 else ''}" style="border-top-color:{pool_clr}">
   <div class="guide-header">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
       <span style="font-size:1.1rem;font-weight:800;color:var(--accent)">{g["class_name"]}</span>
       <span style="font-size:0.85rem;color:{pool_clr};font-weight:600">{g["ascendancy"]}</span>
       {tier_badge(g["community_tier"])}
+      {rank_badge_html}
     </div>
     <div style="font-size:0.75rem;color:var(--muted)">Community pick: <strong style="color:var(--text)">{g["community_skill"]}</strong> &nbsp;&middot;&nbsp; Model top skill: <strong style="color:var(--gold)">{g["model_top_skill"]}</strong> <span>(score {g["model_score"]})</span></div>
   </div>
@@ -313,6 +326,7 @@ html = f"""<!DOCTYPE html>
   .tab-panel {{ display:none; }} .tab-panel.active {{ display:block; }}
   /* Build guides */
   .guide-card {{ background:var(--panel); border:1px solid var(--border); border-top:3px solid; border-radius:8px; padding:20px; margin-bottom:18px; }}
+  .guide-card.featured {{ border-color:#c8a84b44; box-shadow:0 0 24px #c8a84b18; }}
   .guide-cols {{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }}
   @media(max-width:750px){{ .guide-cols {{ grid-template-columns:1fr; }} }}
   .guide-col {{ background:#0d0f14; border:1px solid; border-radius:6px; padding:14px; }}
@@ -321,6 +335,8 @@ html = f"""<!DOCTYPE html>
   /* Build evaluator */
   .build-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; margin-bottom:24px; }}
   .build-card {{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; border-top:3px solid var(--gold); }}
+  .category-grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; margin-bottom:24px; }}
+  .category-card {{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; }}
   .section-note {{ color:var(--muted); font-size:0.78rem; line-height:1.5; margin:-6px 0 14px; }}
   .build-title {{ font-size:1rem; font-weight:800; color:var(--accent); margin-bottom:3px; }}
   .build-sub {{ color:var(--muted); font-size:0.76rem; margin-bottom:10px; }}
@@ -333,6 +349,8 @@ html = f"""<!DOCTYPE html>
   .source-badge {{ display:inline-block; border-radius:3px; padding:1px 6px; font-size:0.63rem; font-weight:700; margin-left:6px; }}
   .source-badge.community {{ background:#1a1400; color:var(--gold); border:1px solid #5c4a18; }}
   .source-badge.data {{ background:#071d14; color:var(--green); border:1px solid #164a32; }}
+  .guide-list {{ display:grid; grid-template-columns:1fr; gap:14px; margin-bottom:24px; }}
+  .mini-list {{ margin:6px 0 0; padding-left:17px; color:var(--muted); font-size:0.72rem; line-height:1.55; }}
 </style>
 </head>
 <body>
@@ -386,13 +404,26 @@ html = f"""<!DOCTYPE html>
 <p class="section-note">These rankings are generated from skill stats, gem tags, class legality, and ascendancy heuristics only. Online builds are shown separately as an audit, not as ranking input.</p>
 <div class="build-grid" id="buildGrid"></div>
 
+<h2 style="margin-bottom:14px">Category Winners</h2>
+<p class="section-note">The same raw builds ranked by different goals: big AoE, smooth mapping, bossing, league start, and tankiness.</p>
+<div class="category-grid" id="categoryGrid"></div>
+
 <h2 style="margin-bottom:14px">Community Builds Explained</h2>
 <p class="section-note">These start from online build guides, then the evaluator rationalizes why they are strong or weak using the same raw metrics.</p>
 <div class="build-grid" id="communityBuildGrid"></div>
 
+<h2 style="margin-bottom:14px">Generated Build Guides</h2>
+<p class="section-note">These are data-derived guide skeletons. They include gem/support suggestions from RePoE where available, plus passive and gear priorities inferred from the skill tags.</p>
+<div class="guide-list" id="guideList"></div>
+
 <!-- Class Rankings -->
 <h2 style="margin-bottom:14px">Best Build By Class</h2>
 <div class="class-grid" id="classGrid"></div>
+
+<!-- Build Guides -->
+<h2 style="margin-bottom:6px">Build Guides — Top Ascendancies</h2>
+<p class="section-note" style="margin-bottom:16px">Detailed guides for each top ascendancy. The &#127775; MODEL #1 badge marks the build ranked #1 across all 1,497 evaluated. Community tier reflects Mobalytics 0.5 consensus. League start and endgame paths are separate columns.</p>
+{guides_html}
 
 <!-- Skill data panel -->
 <div class="panel">
@@ -425,6 +456,8 @@ const mixedBuilds = DATA.build_rankings || [];
 const dataBuilds = DATA.data_discovered_builds || mixedBuilds.filter(b => b.source_type === 'data_discovered');
 const builds = dataBuilds.length ? dataBuilds : mixedBuilds;
 const communityBuilds = DATA.community_builds || builds.filter(b => b.source_type === 'community_seeded');
+const categoryRankings = DATA.category_rankings || {{}};
+const buildGuides = DATA.build_guides || [];
 const skills  = DATA.top_50_skills;
 
 function sourceBadge(b) {{
@@ -448,6 +481,7 @@ function renderBuildCards(targetId, list, limit) {{
     const raw = rawMatch ? `<div style="margin-top:7px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Closest raw model:</strong> #${{rawMatch.overall_rank}} overall / #${{rawMatch.data_rank}} data-only - ${{rawMatch.archetype}} (${{rawMatch.build_score.toFixed(1)}}) &nbsp;&middot;&nbsp; ${{rawQuality}}</div>` : '';
     const metrics = [
       ['Clear', c.clear],
+      ['AoE', c.screenwide_aoe],
       ['Boss', c.boss],
       ['Defense', c.defense],
       ['Move', c.mobility],
@@ -476,6 +510,90 @@ function renderBuildCards(targetId, list, limit) {{
 
 renderBuildCards('buildGrid', builds, 12);
 renderBuildCards('communityBuildGrid', communityBuilds, 8);
+
+const categoryGrid = document.getElementById('categoryGrid');
+Object.entries(categoryRankings).forEach(([key, category]) => {{
+  const winner = (category.builds || [])[0];
+  if (!winner) return;
+  const card = document.createElement('div');
+  card.className = 'category-card';
+  card.innerHTML = `
+    <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px">${{category.label}}</div>
+    <div style="font-weight:800;color:var(--accent);line-height:1.25">${{winner.archetype}}</div>
+    <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">${{winner.class}} / ${{winner.ascendancy}}</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <div class="score-box"><div class="val">${{winner.score.toFixed(1)}}</div><div class="lbl">Cat</div></div>
+      <div class="score-box"><div class="val">${{(winner.components.screenwide_aoe || 0).toFixed(0)}}</div><div class="lbl">AoE</div></div>
+      <div class="score-box"><div class="val">${{(winner.components.clear || 0).toFixed(0)}}</div><div class="lbl">Clear</div></div>
+    </div>
+    <div style="font-size:0.7rem;color:var(--muted);margin-top:8px">Primary: ${{winner.primary_skill}}${{winner.secondary_skills.length?' + '+winner.secondary_skills.join(' + '):''}}</div>
+  `;
+  categoryGrid.appendChild(card);
+}});
+
+const guideList = document.getElementById('guideList');
+buildGuides.forEach(g => {{
+  const card = document.createElement('div');
+  card.className = 'guide-card';
+  card.style.borderTopColor = 'var(--gold)';
+  const skillHtml = (g.skills || []).map(s => `
+    <div class="guide-col">
+      <strong style="color:var(--text)">${{s.role}}: ${{s.skill}}</strong>
+      <ul class="mini-list">${{(s.supports || []).map(x=>`<li>${{x}}</li>`).join('')}}</ul>
+    </div>
+  `).join('');
+  const tree = g.passive_tree || {{}};
+  const gear = g.gear || {{}};
+  const targetNodeHtml = (tree.target_notables || []).map(n => `
+    <li><strong>${{n.name}}</strong> <span style="color:var(--muted)">(${{(n.matched_tags || []).join(', ')}})</span>${{(n.stats || []).length ? ` - ${{n.stats.join('; ')}}` : ''}}</li>
+  `).join('');
+  card.innerHTML = `
+    <details open>
+      <summary>
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+          <div>
+            <div class="build-title">${{g.archetype}}</div>
+            <div class="build-sub">${{g.category}} &nbsp;&middot;&nbsp; ${{g.class}} / ${{g.ascendancy}} &nbsp;&middot;&nbsp; AoE ${{Number(g.screenwide_aoe || 0).toFixed(0)}}</div>
+          </div>
+          <div class="build-score">${{Number(g.score || 0).toFixed(1)}}</div>
+        </div>
+      </summary>
+      <div class="guide-cols" style="margin-top:12px">${{skillHtml}}</div>
+      <div class="guide-cols" style="margin-top:12px">
+        <div class="guide-col">
+          <strong style="color:var(--text)">Passive Tree Priorities</strong>
+          ${{targetNodeHtml ? `<div style="font-size:0.68rem;color:var(--muted);margin-top:8px;text-transform:uppercase">Searchable Passive Targets</div><ul class="mini-list">${{targetNodeHtml}}</ul>` : ''}}
+          <ul class="mini-list">
+            ${{(tree.early || []).map(x=>`<li>Early: ${{x}}</li>`).join('')}}
+            ${{(tree.midgame || []).map(x=>`<li>Mid: ${{x}}</li>`).join('')}}
+            ${{(tree.endgame || []).map(x=>`<li>Endgame: ${{x}}</li>`).join('')}}
+          </ul>
+          <div style="font-size:0.68rem;color:var(--muted);margin-top:6px">${{tree.note || ''}}</div>
+        </div>
+        <div class="guide-col">
+          <strong style="color:var(--text)">Gear Priorities</strong>
+          <ul class="mini-list">
+            <li>Weapon: ${{(gear.weapon || []).join(', ')}}</li>
+            <li>Armour: ${{(gear.armour || []).join(', ')}}</li>
+            <li>Jewelry: ${{(gear.jewelry || []).join(', ')}}</li>
+            <li>Jewels/charms: ${{(gear.jewels_charms || []).join(', ')}}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guide-cols" style="margin-top:12px">
+        <div class="guide-col">
+          <strong style="color:var(--text)">Playstyle</strong>
+          <ul class="mini-list">${{(g.playstyle || []).map(x=>`<li>${{x}}</li>`).join('')}}</ul>
+        </div>
+        <div class="guide-col">
+          <strong style="color:var(--text)">Cautions</strong>
+          <ul class="mini-list">${{(g.cautions || []).map(x=>`<li>${{x}}</li>`).join('')}}</ul>
+        </div>
+      </div>
+    </details>
+  `;
+  guideList.appendChild(card);
+}});
 
 function poolClass(cls) {{
   if (['Sorceress','Witch'].includes(cls.class)) return 'int';
