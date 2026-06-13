@@ -349,6 +349,11 @@ html = f"""<!DOCTYPE html>
   .source-badge {{ display:inline-block; border-radius:3px; padding:1px 6px; font-size:0.63rem; font-weight:700; margin-left:6px; }}
   .source-badge.community {{ background:#1a1400; color:var(--gold); border:1px solid #5c4a18; }}
   .source-badge.data {{ background:#071d14; color:var(--green); border:1px solid #164a32; }}
+  .confidence-badge {{ display:inline-block; border-radius:3px; padding:2px 7px; font-size:0.63rem; font-weight:800; margin-left:6px; border:1px solid; }}
+  .confidence-badge.high {{ background:#071d14; color:var(--green); border-color:#164a32; }}
+  .confidence-badge.medium {{ background:#1a1400; color:var(--gold); border-color:#5c4a18; }}
+  .confidence-badge.experimental {{ background:#271014; color:var(--red); border-color:#5a1e28; }}
+  .confidence-line {{ margin-top:7px; font-size:0.7rem; color:var(--muted); line-height:1.5; }}
   .guide-list {{ display:grid; grid-template-columns:1fr; gap:14px; margin-bottom:24px; }}
   .mini-list {{ margin:6px 0 0; padding-left:17px; color:var(--muted); font-size:0.72rem; line-height:1.55; }}
 </style>
@@ -368,7 +373,10 @@ html = f"""<!DOCTYPE html>
       Generated <span>{data["meta"]["generated_at"][:10]}</span>
     </div>
   </div>
-  <div class="meta" style="text-align:right;font-size:0.72rem">Data: <span>repoe-fork.github.io</span> (mined from game files)</div>
+  <div class="meta" style="text-align:right;font-size:0.72rem">
+    Data: <span>repoe-fork.github.io</span> (mined from game files)<br>
+    <a href="poe2_character.html" style="color:var(--gold);text-decoration:none;font-weight:700">Open My Character UI</a>
+  </div>
 </div>
 
 <!-- Formula -->
@@ -407,6 +415,10 @@ html = f"""<!DOCTYPE html>
 <h2 style="margin-bottom:14px">Category Winners</h2>
 <p class="section-note">The same raw builds ranked by different goals: big AoE, smooth mapping, bossing, league start, and tankiness.</p>
 <div class="category-grid" id="categoryGrid"></div>
+
+<h2 style="margin-bottom:14px">Start Confidence Picks</h2>
+<p class="section-note">This ranks builds by confidence, farming efficiency, and score together. It is the “what should I actually start?” layer.</p>
+<div class="category-grid" id="startGrid"></div>
 
 <h2 style="margin-bottom:14px">Community Builds Explained</h2>
 <p class="section-note">These start from online build guides, then the evaluator rationalizes why they are strong or weak using the same raw metrics.</p>
@@ -457,6 +469,7 @@ const dataBuilds = DATA.data_discovered_builds || mixedBuilds.filter(b => b.sour
 const builds = dataBuilds.length ? dataBuilds : mixedBuilds;
 const communityBuilds = DATA.community_builds || builds.filter(b => b.source_type === 'community_seeded');
 const categoryRankings = DATA.category_rankings || {{}};
+const startRecommendations = DATA.start_recommendations || [];
 const buildGuides = DATA.build_guides || [];
 const skills  = DATA.top_50_skills;
 
@@ -466,6 +479,16 @@ function sourceBadge(b) {{
     : '<span class="source-badge data">DATA-DISCOVERED</span>';
 }}
 
+function confidenceClass(conf) {{
+  const tier = (conf && conf.tier ? conf.tier : 'Experimental').toLowerCase();
+  return tier === 'high' ? 'high' : tier === 'medium' ? 'medium' : 'experimental';
+}}
+
+function confidenceBadge(conf) {{
+  if (!conf) return '';
+  return `<span class="confidence-badge ${{confidenceClass(conf)}}">CONF ${{Number(conf.score || 0).toFixed(0)}} ${{conf.tier || ''}}</span>`;
+}}
+
 function renderBuildCards(targetId, list, limit) {{
   const gridEl = document.getElementById(targetId);
   if (!gridEl) return;
@@ -473,6 +496,7 @@ function renderBuildCards(targetId, list, limit) {{
     const card = document.createElement('div');
     card.className = 'build-card';
     const c = b.components;
+    const conf = b.confidence || {{}};
     const source = b.source_url ? `<a href="${{b.source_url}}" style="color:var(--gold);text-decoration:none" target="_blank">${{b.source_label || 'Community source'}}</a>` : '';
     const rawMatch = b.raw_counterpart;
     const rawQuality = rawMatch
@@ -493,10 +517,11 @@ function renderBuildCards(targetId, list, limit) {{
           <div class="build-title">#${{b.rank}} ${{b.archetype}}${{sourceBadge(b)}}</div>
           <div class="build-sub">${{b.class}} / ${{b.ascendancy}} &nbsp;&middot;&nbsp; Primary: ${{b.primary_skill}}${{b.secondary_skills.length?' + '+b.secondary_skills.join(' + '):''}}</div>
         </div>
-        <div style="text-align:right"><div class="build-score">${{b.build_score.toFixed(1)}}</div><div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase">Build</div></div>
+        <div style="text-align:right"><div class="build-score">${{b.build_score.toFixed(1)}}</div><div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase">Build</div>${{confidenceBadge(conf)}}</div>
       </div>
       <div style="font-size:0.73rem;color:var(--muted);margin:8px 0 10px">${{b.style}} &nbsp;&middot;&nbsp; ${{b.evidence_basis || ''}}</div>
       ${{metrics.map(([label,val])=>`<div class="metric-row"><div class="metric-label">${{label}}</div><div class="metric-track"><div class="metric-fill" style="width:${{val}}%"></div></div><div class="metric-val">${{val.toFixed(0)}}</div></div>`).join('')}}
+      <div class="confidence-line"><strong style="color:var(--text)">Confidence:</strong> ${{Number(conf.score || 0).toFixed(0)}} / Start risk ${{conf.start_risk || 'Unknown'}} / Start-now ${{Number(conf.start_now_score || 0).toFixed(0)}}<br><strong style="color:var(--text)">Evidence:</strong> ${{(conf.evidence || []).slice(0,3).join(' &middot; ') || 'not enough evidence'}}<br><strong style="color:var(--text)">Risk:</strong> ${{(conf.risks || []).slice(0,3).join(' &middot; ') || 'none'}}</div>
       <div style="margin-top:12px;font-size:0.72rem;color:var(--text);line-height:1.55">${{b.reasons.join(' &middot; ')}}</div>
       ${{raw}}
       ${{b.community_claim?`<div style="margin-top:7px;font-size:0.7rem;color:var(--muted);line-height:1.5"><strong style="color:var(--text)">Community:</strong> ${{b.community_claim}}</div>`:''}}
@@ -515,6 +540,7 @@ const categoryGrid = document.getElementById('categoryGrid');
 Object.entries(categoryRankings).forEach(([key, category]) => {{
   const winner = (category.builds || [])[0];
   if (!winner) return;
+  const conf = winner.confidence || {{}};
   const card = document.createElement('div');
   card.className = 'category-card';
   card.innerHTML = `
@@ -523,12 +549,35 @@ Object.entries(categoryRankings).forEach(([key, category]) => {{
     <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">${{winner.class}} / ${{winner.ascendancy}}</div>
     <div style="display:flex;gap:8px;margin-top:10px">
       <div class="score-box"><div class="val">${{winner.score.toFixed(1)}}</div><div class="lbl">Cat</div></div>
+      <div class="score-box"><div class="val">${{Number(conf.score || 0).toFixed(0)}}</div><div class="lbl">Conf</div></div>
       <div class="score-box"><div class="val">${{(winner.components.screenwide_aoe || 0).toFixed(0)}}</div><div class="lbl">AoE</div></div>
       <div class="score-box"><div class="val">${{(winner.components.clear || 0).toFixed(0)}}</div><div class="lbl">Clear</div></div>
     </div>
     <div style="font-size:0.7rem;color:var(--muted);margin-top:8px">Primary: ${{winner.primary_skill}}${{winner.secondary_skills.length?' + '+winner.secondary_skills.join(' + '):''}}</div>
   `;
   categoryGrid.appendChild(card);
+}});
+
+const startGrid = document.getElementById('startGrid');
+startRecommendations.forEach(item => {{
+  const conf = item.confidence || {{}};
+  const card = document.createElement('div');
+  card.className = 'category-card';
+  const source = item.source_type === 'community_seeded' ? 'Community + model' : 'Raw model';
+  card.innerHTML = `
+    <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px">#${{item.rank}} Start Pick &nbsp;&middot;&nbsp; ${{source}}</div>
+    <div style="font-weight:800;color:var(--accent);line-height:1.25">${{item.archetype}}</div>
+    <div style="font-size:0.72rem;color:var(--muted);margin-top:4px">${{item.class}} / ${{item.ascendancy}} &nbsp;&middot;&nbsp; Risk ${{conf.start_risk || 'Unknown'}}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div class="score-box"><div class="val">${{Number(conf.start_now_score || 0).toFixed(0)}}</div><div class="lbl">Start</div></div>
+      <div class="score-box"><div class="val">${{Number(conf.score || 0).toFixed(0)}}</div><div class="lbl">Conf</div></div>
+      <div class="score-box"><div class="val">${{Number(item.farming_efficiency || 0).toFixed(0)}}</div><div class="lbl">Farm</div></div>
+      <div class="score-box"><div class="val">${{Number(item.components.screenwide_aoe || 0).toFixed(0)}}</div><div class="lbl">AoE</div></div>
+    </div>
+    <div style="font-size:0.7rem;color:var(--muted);margin-top:8px">${{(conf.evidence || []).slice(0,2).join(' &middot; ')}}</div>
+    <div style="font-size:0.68rem;color:var(--muted);margin-top:5px">Risk: ${{(conf.risks || []).slice(0,2).join(' &middot; ')}}</div>
+  `;
+  startGrid.appendChild(card);
 }});
 
 const guideList = document.getElementById('guideList');
@@ -544,6 +593,7 @@ buildGuides.forEach(g => {{
   `).join('');
   const tree = g.passive_tree || {{}};
   const gear = g.gear || {{}};
+  const conf = g.confidence || {{}};
   const targetNodeHtml = (tree.target_notables || []).map(n => `
     <li><strong>${{n.name}}</strong> <span style="color:var(--muted)">(${{(n.matched_tags || []).join(', ')}})</span>${{(n.stats || []).length ? ` - ${{n.stats.join('; ')}}` : ''}}</li>
   `).join('');
@@ -553,7 +603,7 @@ buildGuides.forEach(g => {{
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
           <div>
             <div class="build-title">${{g.archetype}}</div>
-            <div class="build-sub">${{g.category}} &nbsp;&middot;&nbsp; ${{g.class}} / ${{g.ascendancy}} &nbsp;&middot;&nbsp; AoE ${{Number(g.screenwide_aoe || 0).toFixed(0)}}</div>
+            <div class="build-sub">${{g.category}} &nbsp;&middot;&nbsp; ${{g.class}} / ${{g.ascendancy}} &nbsp;&middot;&nbsp; AoE ${{Number(g.screenwide_aoe || 0).toFixed(0)}} &nbsp;&middot;&nbsp; Confidence ${{Number(conf.score || 0).toFixed(0)}} / Risk ${{conf.start_risk || 'Unknown'}}</div>
           </div>
           <div class="build-score">${{Number(g.score || 0).toFixed(1)}}</div>
         </div>

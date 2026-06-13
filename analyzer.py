@@ -660,6 +660,10 @@ def score_skill(name: str, skill: dict, gem_meta: dict = None):
 
     last = levels[-1]
     lvl_req = last.get("levelRequirement", 0)
+    first_level_req = min(
+        (level.get("levelRequirement", 0) for level in levels if level.get("levelRequirement", 0) > 0),
+        default=0,
+    )
 
     base_mult = last.get("baseMultiplier", 0.0)
     crit_chance = last.get("critChance", 5.0)
@@ -754,6 +758,7 @@ def score_skill(name: str, skill: dict, gem_meta: dict = None):
         "cooldown_sec": cooldown,
         "has_exotic_cost": has_exotic_cost,
         "level_requirement": lvl_req,
+        "availability_level": first_level_req,
         "damage_score": damage_score,
         "gear_adjusted_score": gear_adj,
         "league_starter_score": starter_score,
@@ -1104,6 +1109,171 @@ def build_cautions(skill: dict) -> list[str]:
     return cautions[:3]
 
 
+def support_coverage(skills: list[dict]) -> float:
+    if not skills:
+        return 0.0
+    supported = sum(1 for skill in skills if skill.get("recommended_supports"))
+    return round(supported / len(skills), 2)
+
+
+def confidence_tier(score: float) -> str:
+    if score >= 88:
+        return "High"
+    if score >= 74:
+        return "Medium"
+    return "Experimental"
+
+
+def start_risk_label(score: float, risks: list[str]) -> str:
+    if score >= 88 and len(risks) <= 2:
+        return "Low"
+    if score >= 74:
+        return "Medium"
+    return "High"
+
+
+def build_confidence(build: dict) -> dict:
+    """Estimate how likely a high-scoring build is to survive real league-start play."""
+    components = build.get("components", {})
+    cautions = build.get("cautions") or []
+    score = 55.0
+    evidence = []
+    risks = []
+
+    skill_count = 1 + len(build.get("secondary_skill_ids") or [])
+    if skill_count >= 3:
+        score += 8
+        evidence.append("complete three-skill package exists in local RePoE data")
+    elif skill_count == 2:
+        score += 5
+        evidence.append("two-skill package exists in local RePoE data")
+    else:
+        score += 2
+        evidence.append("primary skill exists in local RePoE data")
+
+    raw_match = build.get("raw_counterpart") or {}
+    community_validations = build.get("community_validations") or []
+    if build.get("source_type") == "community_seeded":
+        score += 8
+        evidence.append("community guide seed exists")
+        if raw_match.get("exact_class_ascendancy_package"):
+            score += 14
+            evidence.append("raw model independently found exact class, ascendancy, and skill package")
+        elif raw_match.get("contains_target_package"):
+            score += 9
+            evidence.append("raw model independently contains the guide skill package")
+    elif community_validations:
+        exact = any(v.get("exact_class_ascendancy_package") for v in community_validations)
+        score += 14 if exact else 9
+        evidence.append("community guide independently converges on this raw package")
+    elif build.get("style") == "generated multi-skill package":
+        score -= 9
+        risks.append("multi-skill package is model-generated and not externally validated")
+
+    if build.get("support_coverage", 0) >= 0.75:
+        score += 5
+        evidence.append("recommended support gems are present for most skills")
+    elif build.get("support_coverage", 0) <= 0.25:
+        score -= 4
+        risks.append("support-gem confidence is thin")
+
+    if build.get("primary_level_requirement", 99) <= 4:
+        score += 8
+        evidence.append("main skill is available immediately or very early")
+    elif build.get("primary_level_requirement", 99) <= 16:
+        score += 4
+        evidence.append("main skill comes online during early campaign")
+    else:
+        score -= 5
+        risks.append("main skill may come online late")
+
+    max_secondary_req = max(build.get("secondary_level_requirements") or [0])
+    if max_secondary_req and max_secondary_req <= 32:
+        score += 3
+        evidence.append("secondary engine comes online before late campaign")
+    elif max_secondary_req > 52:
+        score -= 4
+        risks.append("secondary engine may need late campaign/endgame gems")
+
+    if build.get("farming_efficiency", 0) >= 94:
+        score += 8
+        evidence.append("elite farming-efficiency score")
+    elif build.get("farming_efficiency", 0) >= 88:
+        score += 5
+        evidence.append("strong farming-efficiency score")
+
+    if components.get("screenwide_aoe", 0) >= 90 and components.get("clear", 0) >= 90:
+        score += 6
+        evidence.append("screenwide clear profile is excellent")
+    if components.get("clear", 0) >= 85 and components.get("boss", 0) >= 80 and components.get("defense", 0) >= 75:
+        score += 8
+        evidence.append("clear, bossing, and defense all pass the starter floor")
+    if components.get("economy", 0) >= 80:
+        score += 5
+        evidence.append("low-cost/economy profile is strong")
+    elif components.get("economy", 0) < 55:
+        score -= 7
+        risks.append("gear/economy score is weak")
+
+    if components.get("defense", 0) < 70:
+        score -= 8
+        risks.append("defense score is below starter comfort")
+    if components.get("mobility", 0) < 55:
+        score -= 5
+        risks.append("mobility may feel slow for farming")
+
+    caution_penalties = {
+        "conditional setup required": 5,
+        "reload/ammunition rhythm": 6,
+        "channeling can reduce safety": 6,
+        "high mana sustain requirement": 8,
+        "moderate mana sustain requirement": 4,
+        "cooldown limits primary-skill use": 7,
+    }
+    for caution in cautions:
+        penalty = caution_penalties.get(caution, 0)
+        if penalty:
+            score -= penalty
+            risks.append(caution)
+
+    if build.get("model_gap"):
+        score -= 8
+        risks.append("model has an explicit data-gap note")
+
+    has_external_validation = build.get("source_type") == "community_seeded" or bool(community_validations)
+    if not has_external_validation and build.get("style") == "generated multi-skill package":
+        score = min(score, 82)
+        if "multi-skill package is model-generated and not externally validated" not in risks:
+            risks.append("multi-skill package is model-generated and not externally validated")
+    elif not has_external_validation and build.get("source_type") == "data_discovered":
+        score = min(score, 86)
+        risks.append("no external validation yet")
+
+    if risks:
+        score = min(score, 96 if len(risks) <= 2 else 90)
+
+    score = round(clamp(score), 1)
+    start_now_score = round(clamp(
+        score * 0.45
+        + build.get("farming_efficiency", 0) * 0.25
+        + build.get("build_score", 0) * 0.20
+        + build.get("category_scores", {}).get("league_start", 0) * 0.10
+    ), 1)
+    return {
+        "score": score,
+        "tier": confidence_tier(score),
+        "start_risk": start_risk_label(score, risks),
+        "start_now_score": start_now_score,
+        "evidence": evidence[:6],
+        "risks": risks[:5] or ["no major confidence risks detected"],
+    }
+
+
+def apply_confidence(build: dict) -> dict:
+    build["confidence"] = build_confidence(build)
+    return build
+
+
 def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill: dict, max_gear_score: float) -> dict:
     components = compute_skill_components(skill, max_gear_score)
     bonus = ascendancy_bonus(ascendancy, skill)
@@ -1121,8 +1291,11 @@ def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill:
         "archetype": f"{skill['name']} {ascendancy}",
         "primary_skill": skill["name"],
         "primary_skill_id": skill["id"],
+        "primary_level_requirement": skill.get("availability_level", skill.get("level_requirement", 0)),
+        "primary_max_level_requirement": skill.get("level_requirement", 0),
         "secondary_skills": [],
         "secondary_skill_ids": [],
+        "secondary_level_requirements": [],
         "style": "generated candidate",
         "curated": False,
         "source_type": "data_discovered",
@@ -1136,6 +1309,7 @@ def score_build_candidate(cls_name: str, cls_info: dict, ascendancy: str, skill:
             + components["economy"] * 0.15
         ), 1),
         "category_scores": scores,
+        "support_coverage": support_coverage([skill]),
         "components": components,
         "crafting_types": sorted(skill_crafting_set(skill)),
         "tags": sorted(skill_tag_set(skill)),
@@ -1468,6 +1642,11 @@ def score_synergy_package(
     candidate["archetype"] = generated_package_name(primary, secondary_skills, ascendancy)
     candidate["secondary_skills"] = [skill["name"] for skill in secondary_skills]
     candidate["secondary_skill_ids"] = [skill["id"] for skill in secondary_skills]
+    candidate["secondary_level_requirements"] = [
+        skill.get("availability_level", skill.get("level_requirement", 0))
+        for skill in secondary_skills
+    ]
+    candidate["support_coverage"] = support_coverage([primary] + secondary_skills)
     candidate["style"] = "generated multi-skill package"
     candidate["source_type"] = "data_discovered"
     candidate["evidence_basis"] = (
@@ -1540,6 +1719,11 @@ def score_curated_archetype(archetype: dict, skill_by_id: dict, max_gear_score: 
     candidate["model_gap"] = archetype.get("model_gap")
     candidate["secondary_skills"] = [s["name"] for s in secondaries]
     candidate["secondary_skill_ids"] = [s["id"] for s in secondaries]
+    candidate["secondary_level_requirements"] = [
+        s.get("availability_level", s.get("level_requirement", 0))
+        for s in secondaries
+    ]
+    candidate["support_coverage"] = support_coverage([primary] + secondaries)
     candidate["reasons"] = build_reason_text(primary, candidate["components"], ascendancy)
     candidate["cautions"] = build_cautions(primary)
     return candidate
@@ -1602,6 +1786,11 @@ def attach_raw_counterparts(ranked: list[dict]) -> list[dict]:
                 "build_score": best["build_score"],
                 **best_details,
             }
+            best.setdefault("community_validations", []).append({
+                "community_archetype": community["archetype"],
+                "community_source": community.get("source_label"),
+                **best_details,
+            })
             alignments.append({
                 "community_archetype": community["archetype"],
                 "community_source": community.get("source_label"),
@@ -1641,6 +1830,7 @@ def build_category_rankings(builds: list[dict]) -> dict:
                     "ascendancy": build["ascendancy"],
                     "score": build.get("category_scores", {}).get(key, build.get("build_score", 0)),
                     "build_score": build.get("build_score"),
+                    "confidence": build.get("confidence", {}),
                     "primary_skill": build.get("primary_skill"),
                     "secondary_skills": build.get("secondary_skills", []),
                     "components": build.get("components", {}),
@@ -1650,6 +1840,36 @@ def build_category_rankings(builds: list[dict]) -> dict:
             ],
         }
     return rankings
+
+
+def build_start_recommendations(builds: list[dict]) -> list[dict]:
+    ranked = sorted(
+        builds,
+        key=lambda b: b.get("confidence", {}).get("start_now_score", 0),
+        reverse=True,
+    )
+    return [
+        {
+            "rank": i,
+            "overall_rank": build.get("rank"),
+            "source_rank": build.get("source_rank"),
+            "archetype": build["archetype"],
+            "class": build["class"],
+            "ascendancy": build["ascendancy"],
+            "source_type": build.get("source_type"),
+            "source_label": build.get("source_label"),
+            "source_url": build.get("source_url"),
+            "build_score": build.get("build_score"),
+            "farming_efficiency": build.get("farming_efficiency"),
+            "confidence": build.get("confidence", {}),
+            "components": build.get("components", {}),
+            "primary_skill": build.get("primary_skill"),
+            "secondary_skills": build.get("secondary_skills", []),
+            "reasons": build.get("reasons", []),
+            "cautions": build.get("cautions", []),
+        }
+        for i, build in enumerate(ranked[:8], 1)
+    ]
 
 
 def evaluate_builds(skills: list[dict]) -> list[dict]:
@@ -2111,6 +2331,7 @@ def build_guide(build: dict, skill_by_id: dict, passive_index: list[dict] = None
         "ascendancy": build["ascendancy"],
         "score": build["build_score"],
         "screenwide_aoe": build["components"].get("screenwide_aoe"),
+        "confidence": build.get("confidence", {}),
         "skills": guide_skill_setups(build, skill_by_id),
         "passive_tree": passive_tree_plan(build, skill_by_id, passive_index),
         "gear": gear_plan(build, skill_by_id),
@@ -2217,8 +2438,11 @@ def analyze(data: dict) -> dict:
 
     build_rankings = evaluate_builds(all_skills)
     community_alignment = attach_raw_counterparts(build_rankings)
+    for build in build_rankings:
+        apply_confidence(build)
     data_build_rankings = [b for b in build_rankings if b.get("source_type") == "data_discovered"]
     category_rankings = build_category_rankings(data_build_rankings)
+    start_recommendations = build_start_recommendations(build_rankings)
     skill_by_id = {s["id"]: s for s in all_skills}
     guides = generate_build_guides(category_rankings, data_build_rankings, skill_by_id, passive_index)
     class_rankings = best_build_by_class(data_build_rankings)
@@ -2245,6 +2469,7 @@ def analyze(data: dict) -> dict:
         "build_rankings": build_rankings[:100],
         "data_discovered_builds": data_build_rankings[:100],
         "category_rankings": category_rankings,
+        "start_recommendations": start_recommendations,
         "build_guides": guides[:8],
         "community_builds": [b for b in build_rankings if b.get("curated")],
         "community_alignment": community_alignment,
